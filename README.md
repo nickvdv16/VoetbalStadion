@@ -1,6 +1,6 @@
 # VoetbalStadion
 
-A Vue and Three.js supporter customizer. Choose a character type, pick a T-shirt color, and drag the 3D preview to rotate it.
+An interactive Vue and Three.js experience that introduces the environmental impact of travel to football matches through "The Other Score".
 
 ## Development
 
