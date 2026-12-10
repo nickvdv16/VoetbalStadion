@@ -1,3 +1,19 @@
+<script setup>
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { mountFirstQuestionScene } from '../three/first-question-scene.js'
+
+const sceneViewport = ref(null)
+let disposeScene
+
+onMounted(() => {
+  disposeScene = mountFirstQuestionScene(sceneViewport.value)
+})
+
+onBeforeUnmount(() => {
+  disposeScene?.()
+})
+</script>
+
 <template>
   <main class="first-question-screen">
     <section class="question-panel" aria-labelledby="question-title">
@@ -39,7 +55,7 @@
       </div>
     </section>
 
-    <section class="question-placeholder" aria-label="Future 3D scene"></section>
+    <section ref="sceneViewport" class="question-placeholder" aria-label="Future 3D scene"></section>
   </main>
 </template>
 
