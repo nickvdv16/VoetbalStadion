@@ -4,8 +4,10 @@ import * as THREE from 'three'
 import { loadStadiumModel } from './three/stadium-model'
 import { createLandingCamera, fitCameraToModel } from './three/camera'
 import { createLighting } from './three/lighting'
+import FirstQuestion from './components/FirstQuestion.vue'
 
 const viewport = ref(null)
+const showFirstQuestion = ref(false)
 
 let scene
 let camera
@@ -134,6 +136,7 @@ onBeforeUnmount(() => {
       <button
         class="start-button"
         type="button"
+        @click="showFirstQuestion = true"
       >
         Start the experience
       </button>
@@ -147,4 +150,6 @@ onBeforeUnmount(() => {
       ></div>
     </section>
   </main>
+
+  <FirstQuestion v-if="showFirstQuestion" />
 </template>
