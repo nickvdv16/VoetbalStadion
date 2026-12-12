@@ -1,8 +1,10 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import AnswerControl from './AnswerControl.vue'
 import { mountFirstQuestionScene } from '../three/first-question-scene.js'
 
 const sceneViewport = ref(null)
+const answer = ref(50)
 let disposeScene
 
 onMounted(() => {
@@ -33,21 +35,14 @@ onBeforeUnmount(() => {
           How many times can a car drive around the world with the same emissions as one football match?
         </h1>
 
-        <div class="answer-control">
-          <label class="answer-label" for="question-answer">Times around the world</label>
-          <input
-            id="question-answer"
-            class="answer-input"
-            type="number"
-            value="100"
-            readonly
-          />
-
-          <div class="static-slider" aria-label="Static answer range">
-            <span class="static-slider-track" aria-hidden="true"></span>
-            <span class="static-slider-thumb" aria-hidden="true"></span>
-          </div>
-        </div>
+        <AnswerControl
+          id="question-answer"
+          v-model="answer"
+          label="Times around the world"
+          :min="0"
+          :max="100"
+          :step="1"
+        />
 
         <button class="question-next-button" type="button" aria-disabled="true">
           Next question
@@ -168,72 +163,6 @@ onBeforeUnmount(() => {
   letter-spacing: -0.045em;
 }
 
-.answer-control {
-  margin-top: 42px;
-}
-
-.answer-label {
-  display: block;
-  margin-bottom: 10px;
-  color: #686d68;
-  font-size: 0.72rem;
-  font-weight: 760;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.answer-input {
-  width: 132px;
-  height: 58px;
-  padding: 0 16px;
-  border: 1px solid #1d211f;
-  border-radius: 2px;
-  background: #ffffff;
-  color: #1d211f;
-  font-family: inherit;
-  font-size: 1.35rem;
-  font-weight: 760;
-  line-height: 58px;
-  text-align: center;
-  appearance: textfield;
-}
-
-.answer-input::-webkit-inner-spin-button,
-.answer-input::-webkit-outer-spin-button {
-  margin: 0;
-  appearance: none;
-}
-
-.static-slider {
-  position: relative;
-  width: min(100%, 360px);
-  height: 18px;
-  margin-top: 24px;
-  border-radius: 9px;
-  background: #dfe1dc;
-}
-
-.static-slider-track {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 28%;
-  border-radius: 9px 0 0 9px;
-  background: #1d211f;
-}
-
-.static-slider-thumb {
-  position: absolute;
-  top: 50%;
-  left: 28%;
-  width: 22px;
-  height: 22px;
-  border: 2px solid #1d211f;
-  border-radius: 50%;
-  background: #ffffff;
-  transform: translate(-50%, -50%);
-  box-shadow: 0 4px 12px rgb(29 33 31 / 10%);
-}
-
 .question-next-button {
   width: 210px;
   min-height: 54px;
@@ -306,10 +235,6 @@ onBeforeUnmount(() => {
 
   .question-content h1 {
     font-size: clamp(1.8rem, 9vw, 2.5rem);
-  }
-
-  .answer-control {
-    margin-top: 32px;
   }
 
   .question-next-button {
