@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { createFirstQuestionRoad } from './first-question-road.js'
 
 const earthDiameter = 2.7
 const carLengthRatio = 0.24
 const ringRadiusRatio = 1.34
-const ringThicknessRatio = 0.024
 
 function getModelBounds(model) {
   model.updateWorldMatrix(true, true)
@@ -84,7 +84,12 @@ function disposeGltf(gltf) {
   disposeModelResources(gltf.scene)
 }
 
-export async function loadFirstQuestionModels() {
+export async function loadFirstQuestionModels({
+  carAngularSpeed,
+  roadWidth,
+  globeFloatAmplitude,
+  globeFloatAngularSpeed,
+}) {
   const loader = new GLTFLoader()
   const results = await Promise.allSettled([
     loader.loadAsync('/models/earth.glb'),
@@ -104,7 +109,7 @@ export async function loadFirstQuestionModels() {
   const root = new THREE.Group()
   let earth
   let beetle
-  let ring
+  let road
 
   try {
     const earthInfo = normalizeModel(earthGltf.scene, earthDiameter, false)
@@ -115,28 +120,21 @@ export async function loadFirstQuestionModels() {
       earthInfo.bounds.getSize(new THREE.Vector3()).z,
     ) / 2
     const ringRadius = earthRadius * ringRadiusRatio
-    const ringThickness = earthRadius * ringThicknessRatio
-    ring = new THREE.Mesh(
-      new THREE.TorusGeometry(ringRadius, ringThickness, 16, 160),
-      new THREE.MeshStandardMaterial({
-        color: '#b7bbb5',
-        roughness: 0.78,
-        metalness: 0,
-      }),
-    )
-    ring.rotation.x = Math.PI / 2
-    ring.castShadow = true
-    ring.receiveShadow = true
+    road = createFirstQuestionRoad(ringRadius, roadWidth)
+    const carPathRadius = ringRadius
 
     const carLength = earthDiameter * carLengthRatio
     const beetleInfo = normalizeModel(beetleGltf.scene, carLength, true)
     beetle = beetleInfo.root
     const longAxisIsX = beetleInfo.unscaledSize.x >= beetleInfo.unscaledSize.z
-    beetle.rotation.y = longAxisIsX ? 0 : Math.PI / 2
-    beetle.position.set(0, ringThickness, ringRadius)
+    const longAxisCorrection = longAxisIsX ? 0 : Math.PI / 2
+    const forwardAxisCorrection = longAxisCorrection + Math.PI
+    const reverseTravelRotation = Math.PI
+    beetle.rotation.y = forwardAxisCorrection + reverseTravelRotation
+    beetle.position.set(0, road.surfaceY, carPathRadius)
     beetle.updateWorldMatrix(true, true)
 
-    root.add(earth, ring, beetle)
+    root.add(earth, road.root, beetle)
     root.updateWorldMatrix(true, true)
     const beetleBounds = getModelBounds(beetle)
     const beetleSphere = beetleBounds.getBoundingSphere(new THREE.Sphere())
@@ -151,8 +149,8 @@ export async function loadFirstQuestionModels() {
           radius: earthRadius,
         },
         {
-          center: new THREE.Vector3(),
-          radius: ringRadius + ringThickness,
+          center: new THREE.Vector3(0, road.surfaceY / 2, 0),
+          radius: road.outerRadius + road.surfaceY,
         },
         {
           center: beetleSphere.center,
@@ -164,10 +162,21 @@ export async function loadFirstQuestionModels() {
         disposed = true
         disposeModelResources(root)
       },
+      updateAnimation(elapsedTime) {
+        const carAngle = (-elapsedTime * carAngularSpeed) % (Math.PI * 2)
+        beetle.position.set(
+          carPathRadius * Math.sin(carAngle),
+          road.surfaceY,
+          carPathRadius * Math.cos(carAngle),
+        )
+        beetle.rotation.y = carAngle + forwardAxisCorrection + reverseTravelRotation
+        earth.position.y = globeFloatAmplitude * Math.sin(elapsedTime * globeFloatAngularSpeed)
+        root.updateMatrixWorld(true)
+      },
     }
   } catch (error) {
     root.add(earth ?? earthGltf.scene)
-    if (ring) root.add(ring)
+    if (road) root.add(road.root)
     root.add(beetle ?? beetleGltf.scene)
     disposeModelResources(root)
     throw error
