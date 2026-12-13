@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createFirstQuestionRoad } from './first-question-road.js'
 
 const earthDiameter = 2.7
@@ -61,7 +60,7 @@ function disposeMaterial(material, disposedMaterials, disposedTextures) {
   material.dispose()
 }
 
-function disposeModelResources(root) {
+function disposeOwnedResources(root) {
   const disposedMaterials = new Set()
   const disposedTextures = new Set()
   const disposedGeometries = new Set()
@@ -79,40 +78,17 @@ function disposeModelResources(root) {
 
 }
 
-function disposeGltf(gltf) {
-  if (!gltf?.scene) return
-  disposeModelResources(gltf.scene)
-}
-
-export async function loadFirstQuestionModels({
-  carAngularSpeed,
-  roadWidth,
-  globeFloatAmplitude,
-  globeFloatAngularSpeed,
-}) {
-  const loader = new GLTFLoader()
-  const results = await Promise.allSettled([
-    loader.loadAsync('/models/earth.glb'),
-    loader.loadAsync('/models/beetle.glb'),
-  ])
-  const failed = results.find((result) => result.status === 'rejected')
-
-  if (failed) {
-    results.forEach((result) => {
-      if (result.status === 'fulfilled') disposeGltf(result.value)
-    })
-    throw failed.reason
-  }
-
-  const earthGltf = results[0].value
-  const beetleGltf = results[1].value
+export function createFirstQuestionModels(
+  { earth: earthModel, beetle: beetleModel },
+  { carAngularSpeed, roadWidth, globeFloatAmplitude, globeFloatAngularSpeed },
+) {
   const root = new THREE.Group()
   let earth
   let beetle
   let road
 
   try {
-    const earthInfo = normalizeModel(earthGltf.scene, earthDiameter, false)
+    const earthInfo = normalizeModel(earthModel, earthDiameter, false)
     earth = earthInfo.root
     const earthRadius = Math.max(
       earthInfo.bounds.getSize(new THREE.Vector3()).x,
@@ -124,7 +100,7 @@ export async function loadFirstQuestionModels({
     const carPathRadius = ringRadius
 
     const carLength = earthDiameter * carLengthRatio
-    const beetleInfo = normalizeModel(beetleGltf.scene, carLength, true)
+    const beetleInfo = normalizeModel(beetleModel, carLength, true)
     beetle = beetleInfo.root
     const longAxisIsX = beetleInfo.unscaledSize.x >= beetleInfo.unscaledSize.z
     const longAxisCorrection = longAxisIsX ? 0 : Math.PI / 2
@@ -160,9 +136,14 @@ export async function loadFirstQuestionModels({
       dispose() {
         if (disposed) return
         disposed = true
-        disposeModelResources(root)
+        disposeOwnedResources(road.root)
+        root.clear()
+        earth = undefined
+        beetle = undefined
+        road = undefined
       },
       updateAnimation(elapsedTime) {
+        if (disposed) return
         const carAngle = (-elapsedTime * carAngularSpeed) % (Math.PI * 2)
         beetle.position.set(
           carPathRadius * Math.sin(carAngle),
@@ -175,10 +156,7 @@ export async function loadFirstQuestionModels({
       },
     }
   } catch (error) {
-    root.add(earth ?? earthGltf.scene)
-    if (road) root.add(road.root)
-    root.add(beetle ?? beetleGltf.scene)
-    disposeModelResources(root)
+    if (road) disposeOwnedResources(road.root)
     throw error
   }
 }

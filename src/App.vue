@@ -8,6 +8,10 @@ import {
   ENTRANCE_TRANSITION_DURATION_MS,
 } from './three/entrance-transition'
 import { createLighting } from './three/lighting'
+import {
+  preloadNextQuestionAssets,
+  releaseQuestionAssetPreloads,
+} from './three/question-asset-manager.js'
 import FirstQuestion from './components/FirstQuestion.vue'
 
 const viewport = ref(null)
@@ -29,6 +33,11 @@ let resizeObserver
 let animationFrame
 let transitionStartTime = 0
 let landingDisposed = false
+let appDisposed = false
+let questionAssetPreload
+let preloadFrame
+let preloadIdleCallback
+let preloadFallbackTimeout
 const clock = new THREE.Clock()
 let metricsFrameCount = 0
 let metricsElapsed = 0
@@ -141,6 +150,46 @@ function onQuestionEntered() {
   showWhiteOverlay.value = false
 }
 
+function startQuestionAssetPreload() {
+  if (appDisposed || questionAssetPreload) return
+
+  questionAssetPreload = preloadNextQuestionAssets(null)
+  questionAssetPreload?.promise.catch((error) => {
+    console.warn('Unable to preload the next question assets:', error)
+  })
+}
+
+function scheduleQuestionAssetPreload() {
+  preloadFrame = requestAnimationFrame(() => {
+    preloadFrame = undefined
+    if (appDisposed) return
+
+    if (typeof window.requestIdleCallback === 'function') {
+      preloadIdleCallback = window.requestIdleCallback(() => {
+        preloadIdleCallback = undefined
+        startQuestionAssetPreload()
+      }, { timeout: 1500 })
+    } else {
+      preloadFallbackTimeout = window.setTimeout(startQuestionAssetPreload, 0)
+    }
+  })
+}
+
+function cancelQuestionAssetPreload() {
+  if (preloadFrame !== undefined) cancelAnimationFrame(preloadFrame)
+  if (
+    preloadIdleCallback !== undefined
+    && typeof window.cancelIdleCallback === 'function'
+  ) {
+    window.cancelIdleCallback(preloadIdleCallback)
+  }
+  if (preloadFallbackTimeout !== undefined) {
+    window.clearTimeout(preloadFallbackTimeout)
+  }
+  questionAssetPreload?.release()
+  questionAssetPreload = undefined
+}
+
 function animate() {
   if (landingDisposed) return
   animationFrame = requestAnimationFrame(animate)
@@ -232,9 +281,13 @@ onMounted(() => {
   resizeObserver.observe(viewport.value)
   updateSize()
   animate()
+  scheduleQuestionAssetPreload()
 })
 
 onBeforeUnmount(() => {
+  appDisposed = true
+  cancelQuestionAssetPreload()
+  releaseQuestionAssetPreloads()
   disposeLandingScene()
 })
 </script>

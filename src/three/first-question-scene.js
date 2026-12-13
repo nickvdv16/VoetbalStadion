@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { createFirstQuestionCamera, fitFirstQuestionCamera } from './first-question-camera.js'
 import { createFirstQuestionLighting } from './first-question-lighting.js'
-import { loadFirstQuestionModels } from './first-question-models.js'
+import { createFirstQuestionModels } from './first-question-models.js'
 
 const animationSettings = Object.freeze({
   carAngularSpeed: 0.6,
@@ -11,32 +11,31 @@ const animationSettings = Object.freeze({
 })
 const maximumFrameDelta = 0.05
 
-export function mountFirstQuestionScene(viewport) {
+export function mountFirstQuestionScene(viewport, assetScenes) {
   const scene = new THREE.Scene()
   scene.background = new THREE.Color('#f4f5f2')
 
   const camera = createFirstQuestionCamera()
-  const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    alpha: false,
-  })
-  renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.08
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap
-  renderer.domElement.style.display = 'block'
-  renderer.domElement.style.width = '100%'
-  renderer.domElement.style.height = '100%'
-  viewport.appendChild(renderer.domElement)
-
-  createFirstQuestionLighting(scene)
-
+  const models = createFirstQuestionModels(assetScenes, animationSettings)
+  let renderer
   let disposed = false
-  let models
+  let resizeObserver
   let animationFrameId
   let previousFrameTime
   let elapsedTime = 0
+
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    if (animationFrameId !== undefined) window.cancelAnimationFrame(animationFrameId)
+    resizeObserver?.disconnect()
+    models.dispose()
+    scene.clear()
+    if (renderer) {
+      renderer.dispose()
+      renderer.domElement.remove()
+    }
+  }
 
   function resize() {
     if (disposed) return
@@ -45,7 +44,7 @@ export function mountFirstQuestionScene(viewport) {
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     renderer.setSize(width, height, false)
-    if (models) fitFirstQuestionCamera(camera, models.bounds, models.fitSpheres, width / height)
+    fitFirstQuestionCamera(camera, models.bounds, models.fitSpheres, width / height)
     renderer.render(scene, camera)
   }
 
@@ -58,40 +57,36 @@ export function mountFirstQuestionScene(viewport) {
     }
     previousFrameTime = timestamp
 
-    models?.updateAnimation(elapsedTime)
+    models.updateAnimation(elapsedTime)
     renderer.render(scene, camera)
     animationFrameId = window.requestAnimationFrame(animate)
   }
 
-  const resizeObserver = new ResizeObserver(resize)
-  resizeObserver.observe(viewport)
-  resize()
-  animationFrameId = window.requestAnimationFrame(animate)
-
-  loadFirstQuestionModels(animationSettings)
-    .then((loadedModels) => {
-      if (disposed) {
-        loadedModels.dispose()
-        return
-      }
-
-      models = loadedModels
-      scene.add(models.root)
-      resize()
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: false,
     })
-    .catch((error) => {
-      console.error('Unable to load the first-question GLB models:', error)
-    })
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    renderer.toneMapping = THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure = 1.08
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    renderer.domElement.style.display = 'block'
+    renderer.domElement.style.width = '100%'
+    renderer.domElement.style.height = '100%'
+    viewport.appendChild(renderer.domElement)
 
-  return function dispose() {
-    if (disposed) return
-    disposed = true
-    window.cancelAnimationFrame(animationFrameId)
-    resizeObserver.disconnect()
-    models?.dispose()
-    models = undefined
-    scene.clear()
-    renderer.dispose()
-    renderer.domElement.remove()
+    createFirstQuestionLighting(scene)
+    scene.add(models.root)
+    resizeObserver = new ResizeObserver(resize)
+    resizeObserver.observe(viewport)
+    resize()
+    animationFrameId = window.requestAnimationFrame(animate)
+  } catch (error) {
+    dispose()
+    throw error
   }
+
+  return dispose
 }
