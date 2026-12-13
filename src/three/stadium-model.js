@@ -11,6 +11,28 @@ function getWorldBounds(object) {
   }
 }
 
+function getModelLocalBounds(object, model) {
+  model.updateWorldMatrix(true, true)
+  object.updateWorldMatrix(true, true)
+
+  const modelInverse = model.matrixWorld.clone().invert()
+  const bounds = new THREE.Box3().makeEmpty()
+
+  object.traverse((child) => {
+    if (!child.isMesh) return
+    if (!child.geometry.boundingBox) child.geometry.computeBoundingBox()
+
+    const relativeMatrix = modelInverse.clone().multiply(child.matrixWorld)
+    bounds.union(child.geometry.boundingBox.clone().applyMatrix4(relativeMatrix))
+  })
+
+  return {
+    bounds,
+    center: bounds.getCenter(new THREE.Vector3()),
+    size: bounds.getSize(new THREE.Vector3()),
+  }
+}
+
 function recolorModel(model) {
   model.traverse((object) => {
     if (!object.isMesh) return
@@ -85,41 +107,24 @@ export function loadStadiumModel() {
 
     const complete = getWorldBounds(model)
     const portal = model.getObjectByName('Portal')
+    const lights = model.getObjectByName('Lights')
     const recess = model.getObjectByName('Recess')
     const facade = model.getObjectByName('Facade')
 
     const portalInfo = portal ? getWorldBounds(portal) : null
+    const portalLocalBounds = portal ? getModelLocalBounds(portal, model) : null
+    const lightsLocalBounds = lights ? getModelLocalBounds(lights, model) : null
     const recessInfo = recess ? getWorldBounds(recess) : null
     const facadeInfo = facade ? getWorldBounds(facade) : null
-
-    let entranceCenter = complete.center.clone()
-    let approachDirection = new THREE.Vector3(0, 0, 1)
-    let tunnelDirection = new THREE.Vector3(0, 0, -1)
-
-    if (portalInfo) {
-      entranceCenter.copy(portalInfo.center)
-
-      if (recessInfo) {
-        const recessToPortal = portalInfo.center.clone().sub(recessInfo.center)
-        if (Math.abs(recessToPortal.z) >= Math.abs(recessToPortal.x)) {
-          tunnelDirection.set(0, 0, Math.sign(recessToPortal.z))
-          approachDirection.set(0, 0, -Math.sign(recessToPortal.z))
-        } else {
-          tunnelDirection.set(Math.sign(recessToPortal.x), 0, 0)
-          approachDirection.set(-Math.sign(recessToPortal.x), 0, 0)
-        }
-      }
-    }
 
     const info = {
       model,
       complete,
       portal: portalInfo,
+      portalLocalBounds,
+      lightsLocalBounds,
       recess: recessInfo,
       facade: facadeInfo,
-      entranceCenter,
-      approachDirection,
-      tunnelDirection,
     }
 
     console.debug('[stadium.glb] bounds', {
@@ -131,6 +136,14 @@ export function loadStadiumModel() {
         center: portalInfo.center.toArray(),
         size: portalInfo.size.toArray(),
       },
+      portalLocalBounds: portalLocalBounds && {
+        min: portalLocalBounds.bounds.min.toArray(),
+        max: portalLocalBounds.bounds.max.toArray(),
+      },
+      lightsLocalBounds: lightsLocalBounds && {
+        min: lightsLocalBounds.bounds.min.toArray(),
+        max: lightsLocalBounds.bounds.max.toArray(),
+      },
       recess: recessInfo && {
         center: recessInfo.center.toArray(),
         size: recessInfo.size.toArray(),
@@ -139,9 +152,6 @@ export function loadStadiumModel() {
         center: facadeInfo.center.toArray(),
         size: facadeInfo.size.toArray(),
       },
-      entranceCenter: entranceCenter.toArray(),
-      approachDirection: approachDirection.toArray(),
-      tunnelDirection: tunnelDirection.toArray(),
     })
 
     if (typeof window !== 'undefined') {
@@ -154,13 +164,18 @@ export function loadStadiumModel() {
           center: portalInfo.center.toArray(),
           size: portalInfo.size.toArray(),
         },
+        portalLocalBounds: portalLocalBounds && {
+          min: portalLocalBounds.bounds.min.toArray(),
+          max: portalLocalBounds.bounds.max.toArray(),
+        },
+        lightsLocalBounds: lightsLocalBounds && {
+          min: lightsLocalBounds.bounds.min.toArray(),
+          max: lightsLocalBounds.bounds.max.toArray(),
+        },
         recess: recessInfo && {
           center: recessInfo.center.toArray(),
           size: recessInfo.size.toArray(),
         },
-        entranceCenter: entranceCenter.toArray(),
-        approachDirection: approachDirection.toArray(),
-        tunnelDirection: tunnelDirection.toArray(),
       }
     }
 

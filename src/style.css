@@ -49,6 +49,31 @@ input {
     transform 420ms ease;
 }
 
+.intro-panel--fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.transition-white-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #ffffff;
+  pointer-events: none;
+}
+
+.question-enter-active {
+  transition: opacity 420ms ease;
+}
+
+.question-enter-from {
+  opacity: 0;
+}
+
+.question-enter-to {
+  opacity: 1;
+}
+
 .edition {
   margin: 0 0 24px;
   color: #747974;
