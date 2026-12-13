@@ -32,8 +32,23 @@ retaining shared geometry, materials, and textures in its cache; scenes must
 not dispose those shared resources themselves. The manager evicts cached
 resources after both preload pins and active scene leases are released.
 
-This registry and navigation hook prepare the asset flow for future questions;
-additional question screens and navigation are not currently implemented.
+## Registering questions and using shared state
+
+The question asset registry is also the source of question order. To add a
+question, register its stable ID and asset IDs in `src/three/question-asset-registry.js`,
+append the ID to `QUESTION_ORDER`, and map that ID to its Vue component in
+`src/App.vue`. A question with no 3D requirements should use an empty
+`assetIds` array. The shared question flow uses this order for Next navigation
+and calls `preloadNextQuestionAssets(currentQuestionId)` when each question is
+entered, so only the next question's assets are warmed.
+
+Question components receive their stable ID and initial answer and emit a
+`submit` event with the numeric answer. They should not choose the destination
+question or create a separate answer store. The app-lifetime flow stores
+submitted answers in memory by question ID and retains them when components
+unmount; answers are not persisted between page loads. The temporary second
+question demonstrates the shared navigation and answer flow without
+implementing its eventual content or a results screen.
 
 Run the focused asset-manager tests with:
 

@@ -159,6 +159,8 @@ export function createQuestionAssetManager({
     if (existingHandle && !existingHandle.released) return existingHandle
 
     const assetIds = getQuestionAssetIds(questionId)
+    if (assetIds.length === 0) return null
+
     const entries = assetIds.map(getOrLoadEntry)
     const token = Symbol(`preload:${questionId}`)
     entries.forEach((entry) => entry.preloadPins.add(token))
