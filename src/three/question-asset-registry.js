@@ -1,0 +1,54 @@
+const assetDescriptors = Object.freeze({
+  earth: Object.freeze({
+    id: 'earth',
+    type: 'gltf',
+    url: '/models/earth.glb',
+  }),
+  beetle: Object.freeze({
+    id: 'beetle',
+    type: 'gltf',
+    url: '/models/beetle.glb',
+  }),
+})
+
+const questions = Object.freeze({
+  'question-1': Object.freeze({
+    id: 'question-1',
+    assetIds: Object.freeze(['earth', 'beetle']),
+  }),
+})
+
+export const QUESTION_ORDER = Object.freeze(['question-1'])
+export const FIRST_QUESTION_ID = QUESTION_ORDER[0]
+
+export function getAssetDescriptor(assetId) {
+  const descriptor = Object.hasOwn(assetDescriptors, assetId)
+    ? assetDescriptors[assetId]
+    : undefined
+  if (!descriptor) {
+    throw new Error(`No 3D asset is registered with ID "${assetId}".`)
+  }
+  return descriptor
+}
+
+export function getQuestionAssetIds(questionId) {
+  const question = Object.hasOwn(questions, questionId)
+    ? questions[questionId]
+    : undefined
+  if (!question) {
+    throw new Error(`No question is registered with ID "${questionId}".`)
+  }
+  return question.assetIds
+}
+
+export function getNextQuestionId(currentQuestionId) {
+  if (currentQuestionId === null || currentQuestionId === undefined) {
+    return QUESTION_ORDER[0] ?? null
+  }
+
+  const currentIndex = QUESTION_ORDER.indexOf(currentQuestionId)
+  if (currentIndex === -1) {
+    throw new Error(`Question "${currentQuestionId}" is not in the question order.`)
+  }
+  return QUESTION_ORDER[currentIndex + 1] ?? null
+}

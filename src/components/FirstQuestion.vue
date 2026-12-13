@@ -1,18 +1,75 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import AnswerControl from './AnswerControl.vue'
+import {
+  acquireQuestionAssets,
+  releaseQuestionAssetPins,
+} from '../three/question-asset-manager.js'
+import { FIRST_QUESTION_ID } from '../three/question-asset-registry.js'
 import { mountFirstQuestionScene } from '../three/first-question-scene.js'
 
 const sceneViewport = ref(null)
 const answer = ref(50)
+const sceneLoading = ref(true)
+const sceneError = ref('')
 let disposeScene
+let sceneAssetLease
+let assetLoadController
+let sceneLoadAttempt = 0
+let componentUnmounted = false
+
+async function loadQuestionScene() {
+  const attempt = ++sceneLoadAttempt
+  sceneLoading.value = true
+  sceneError.value = ''
+
+  let assetLease
+  const loadController = new AbortController()
+  assetLoadController = loadController
+  try {
+    assetLease = await acquireQuestionAssets(FIRST_QUESTION_ID, {
+      signal: loadController.signal,
+    })
+  } catch (error) {
+    if (componentUnmounted || attempt !== sceneLoadAttempt) return
+
+    console.error('Unable to load the first-question 3D assets:', error)
+    sceneError.value = 'The 3D scene could not be loaded.'
+    sceneLoading.value = false
+    return
+  }
+
+  if (componentUnmounted || attempt !== sceneLoadAttempt) {
+    assetLease.release()
+    return
+  }
+
+  try {
+    disposeScene = mountFirstQuestionScene(sceneViewport.value, assetLease.assets)
+    sceneAssetLease = assetLease
+    assetLoadController = undefined
+    sceneLoading.value = false
+  } catch (error) {
+    assetLease.release()
+    if (componentUnmounted || attempt !== sceneLoadAttempt) return
+
+    console.error('Unable to initialize the first-question 3D scene:', error)
+    sceneError.value = 'The 3D scene could not be displayed.'
+    sceneLoading.value = false
+  }
+}
 
 onMounted(() => {
-  disposeScene = mountFirstQuestionScene(sceneViewport.value)
+  loadQuestionScene()
 })
 
 onBeforeUnmount(() => {
+  componentUnmounted = true
+  sceneLoadAttempt += 1
+  assetLoadController?.abort()
   disposeScene?.()
+  sceneAssetLease?.release()
+  releaseQuestionAssetPins(FIRST_QUESTION_ID)
 })
 </script>
 
@@ -50,7 +107,18 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <section ref="sceneViewport" class="question-placeholder" aria-label="Future 3D scene"></section>
+    <section ref="sceneViewport" class="question-placeholder" aria-label="Question 1 3D scene">
+      <div v-if="sceneLoading" class="scene-loading" role="status" aria-live="polite">
+        <span class="scene-loading-spinner" aria-hidden="true"></span>
+        <span>Loading 3D scene</span>
+      </div>
+      <div v-else-if="sceneError" class="scene-loading scene-loading-error" role="alert">
+        <p>{{ sceneError }}</p>
+        <button class="scene-loading-retry" type="button" @click="loadQuestionScene">
+          Try again
+        </button>
+      </div>
+    </section>
   </main>
 </template>
 
@@ -181,9 +249,69 @@ onBeforeUnmount(() => {
 }
 
 .question-placeholder {
+  position: relative;
   min-width: 0;
   min-height: 680px;
   background: #f4f5f2;
+}
+
+.scene-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgb(244 245 242 / 88%);
+  color: #747974;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.scene-loading-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #dfe1dc;
+  border-top-color: #1d211f;
+  border-radius: 50%;
+  animation: scene-loading-spin 0.9s linear infinite;
+}
+
+.scene-loading-error p {
+  max-width: 260px;
+  margin: 0;
+  line-height: 1.6;
+}
+
+.scene-loading-retry {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid #1d211f;
+  border-radius: 2px;
+  background: #1d211f;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 760;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+@keyframes scene-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-loading-spinner {
+    animation-duration: 1.8s;
+  }
 }
 
 @media (max-width: 900px) {
