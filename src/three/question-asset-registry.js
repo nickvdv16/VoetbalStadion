@@ -9,6 +9,21 @@ const assetDescriptors = Object.freeze({
     type: 'gltf',
     url: '/models/beetle.glb',
   }),
+  atomium: Object.freeze({
+    id: 'atomium',
+    type: 'gltf',
+    url: '/models/atomium.glb',
+  }),
+  'statue-of-liberty': Object.freeze({
+    id: 'statue-of-liberty',
+    type: 'gltf',
+    url: '/models/statue-of-liberty.glb',
+  }),
+  airplane: Object.freeze({
+    id: 'airplane',
+    type: 'gltf',
+    url: '/models/airplane.glb',
+  }),
 })
 
 const questions = Object.freeze({
@@ -18,7 +33,7 @@ const questions = Object.freeze({
   }),
   'question-2': Object.freeze({
     id: 'question-2',
-    assetIds: Object.freeze([]),
+    assetIds: Object.freeze(['atomium', 'statue-of-liberty', 'airplane']),
   }),
 })
 
