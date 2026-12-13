@@ -3,38 +3,91 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import * as THREE from 'three'
 import { loadStadiumModel } from './three/stadium-model'
 import { createLandingCamera, fitCameraToModel } from './three/camera'
+import {
+  createEntranceTransition,
+  ENTRANCE_TRANSITION_DURATION_MS,
+} from './three/entrance-transition'
 import { createLighting } from './three/lighting'
 import FirstQuestion from './components/FirstQuestion.vue'
 
 const viewport = ref(null)
 const showFirstQuestion = ref(false)
+const introFading = ref(false)
+const showWhiteOverlay = ref(false)
+const whiteOverlayOpacity = ref(0)
+const transitionQueued = ref(false)
+const transitionStarted = ref(false)
 
 let scene
 let camera
 let renderer
 let stadium
 let modelInfo
+let landingLookTarget
+let entranceTransition
 let resizeObserver
 let animationFrame
+let transitionStartTime = 0
+let landingDisposed = false
 const clock = new THREE.Clock()
 let metricsFrameCount = 0
 let metricsElapsed = 0
 
-
 function disposeObject(object) {
+  const disposedTextures = new Set()
+
   object.traverse((child) => {
     if (!child.isMesh) return
     child.geometry.dispose()
-    if (Array.isArray(child.material)) {
-      child.material.forEach((material) => material.dispose())
-    } else {
-      child.material.dispose()
-    }
+
+    const materials = Array.isArray(child.material)
+      ? child.material
+      : [child.material]
+    materials.forEach((material) => {
+      if (!material) return
+      Object.values(material).forEach((value) => {
+        if (value?.isTexture && !disposedTextures.has(value)) {
+          disposedTextures.add(value)
+          value.dispose()
+        }
+      })
+      material.dispose()
+    })
   })
 }
 
+function disposeLandingScene() {
+  if (landingDisposed) return
+  landingDisposed = true
+
+  if (animationFrame !== undefined) {
+    cancelAnimationFrame(animationFrame)
+    animationFrame = undefined
+  }
+  resizeObserver?.disconnect()
+  resizeObserver = undefined
+
+  if (scene) {
+    disposeObject(scene)
+    scene.clear()
+    scene = undefined
+  }
+  if (renderer) {
+    const canvas = renderer.domElement
+    renderer.dispose()
+    canvas.remove()
+    renderer = undefined
+  }
+
+  camera = undefined
+  stadium = undefined
+  modelInfo = undefined
+  landingLookTarget = undefined
+  entranceTransition = undefined
+}
+
 function updateSize() {
-  if (!viewport.value || !renderer || !camera) return
+  if (landingDisposed || !viewport.value || !renderer || !camera) return
   const { clientWidth, clientHeight } = viewport.value
   if (!clientWidth || !clientHeight) return
 
@@ -44,10 +97,68 @@ function updateSize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
 }
 
+function startEntranceTransition() {
+  if (
+    transitionStarted.value
+    || !transitionQueued.value
+    || !modelInfo
+    || landingDisposed
+  ) return
+
+  try {
+    entranceTransition = createEntranceTransition(
+      modelInfo,
+      camera,
+      landingLookTarget,
+    )
+  } catch (error) {
+    transitionQueued.value = false
+    console.error('Unable to create the stadium entrance transition:', error)
+    return
+  }
+
+  transitionQueued.value = false
+  transitionStarted.value = true
+  transitionStartTime = clock.getElapsedTime()
+  metricsFrameCount = 0
+  metricsElapsed = transitionStartTime
+  introFading.value = true
+  showWhiteOverlay.value = true
+}
+
+function requestEntranceTransition() {
+  if (
+    transitionQueued.value
+    || transitionStarted.value
+    || showFirstQuestion.value
+  ) return
+
+  transitionQueued.value = true
+  if (modelInfo) startEntranceTransition()
+}
+
+function onQuestionEntered() {
+  showWhiteOverlay.value = false
+}
+
 function animate() {
+  if (landingDisposed) return
   animationFrame = requestAnimationFrame(animate)
 
   const elapsed = clock.getElapsedTime()
+  let transitionComplete = false
+  if (transitionStarted.value) {
+    const durationSeconds = ENTRANCE_TRANSITION_DURATION_MS / 1000
+    const progress = THREE.MathUtils.clamp(
+      (elapsed - transitionStartTime) / durationSeconds,
+      0,
+      1,
+    )
+    const easedProgress = progress * progress * (3 - 2 * progress)
+    whiteOverlayOpacity.value = entranceTransition.update(easedProgress)
+    transitionComplete = progress >= 1
+  }
+
   renderer.render(scene, camera)
 
   metricsFrameCount += 1
@@ -61,6 +172,11 @@ function animate() {
     if (typeof window !== 'undefined') window.__rendererMetrics = metrics
     metricsFrameCount = 0
     metricsElapsed = elapsed
+  }
+
+  if (transitionComplete) {
+    disposeLandingScene()
+    showFirstQuestion.value = true
   }
 }
 
@@ -97,10 +213,16 @@ onMounted(() => {
 
   loadStadiumModel()
     .then((info) => {
+      if (landingDisposed) {
+        disposeObject(info.model)
+        return
+      }
+
       modelInfo = info
       stadium = info.model
       scene.add(stadium)
-      fitCameraToModel(camera, info)
+      landingLookTarget = fitCameraToModel(camera, info)
+      if (transitionQueued.value) startEntranceTransition()
     })
     .catch((error) => {
       console.error('Unable to load the stadium GLB:', error)
@@ -113,17 +235,17 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  cancelAnimationFrame(animationFrame)
-  resizeObserver?.disconnect()
-  if (scene) disposeObject(scene)
-  renderer?.dispose()
-  renderer?.domElement.remove()
+  disposeLandingScene()
 })
 </script>
 
 <template>
   <main class="landing">
-    <section class="intro-panel" aria-labelledby="landing-title">
+    <section
+      class="intro-panel"
+      :class="{ 'intro-panel--fading': introFading }"
+      aria-labelledby="landing-title"
+    >
       <p class="edition">A match-day story</p>
       <h1 id="landing-title">The Other Score</h1>
       <p class="tagline">
@@ -136,7 +258,8 @@ onBeforeUnmount(() => {
       <button
         class="start-button"
         type="button"
-        @click="showFirstQuestion = true"
+        :disabled="transitionQueued || transitionStarted || showFirstQuestion"
+        @click="requestEntranceTransition"
       >
         Start the experience
       </button>
@@ -151,5 +274,14 @@ onBeforeUnmount(() => {
     </section>
   </main>
 
-  <FirstQuestion v-if="showFirstQuestion" />
+  <div
+    v-if="showWhiteOverlay"
+    class="transition-white-overlay"
+    :style="{ opacity: whiteOverlayOpacity }"
+    aria-hidden="true"
+  ></div>
+
+  <Transition name="question" @after-enter="onQuestionEntered">
+    <FirstQuestion v-if="showFirstQuestion" />
+  </Transition>
 </template>

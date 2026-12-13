@@ -22,10 +22,12 @@ export function fitCameraToModel(camera, modelInfo) {
     Math.max(5.2, target.y - complete.size.y * 0.08),
     target.z + 34,
   )
-  camera.lookAt(
+  const lookTarget = new THREE.Vector3(
     target.x + modelWidth * 0.12,
     target.y - complete.size.y * 0.04,
     target.z - 2,
   )
+  camera.lookAt(lookTarget)
   camera.updateProjectionMatrix()
+  return lookTarget
 }
