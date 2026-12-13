@@ -28,9 +28,24 @@ function deferred() {
 
 test('question registry identifies the first and next questions', () => {
   assert.equal(getNextQuestionId(null), FIRST_QUESTION_ID)
-  assert.equal(getNextQuestionId(FIRST_QUESTION_ID), null)
+  assert.equal(getNextQuestionId(FIRST_QUESTION_ID), 'question-2')
+  assert.equal(getNextQuestionId('question-2'), null)
   assert.deepEqual(getQuestionAssetIds(FIRST_QUESTION_ID), ['earth', 'beetle'])
+  assert.deepEqual(getQuestionAssetIds('question-2'), [])
   assert.throws(() => getNextQuestionId('unregistered'), /not in the question order/)
+})
+
+test('preloading a registered question without assets does no work', () => {
+  let loadCalls = 0
+  const manager = createQuestionAssetManager({
+    loadGLTF() {
+      loadCalls += 1
+      throw new Error('No assets should be loaded')
+    },
+  })
+
+  assert.equal(manager.preloadQuestionAssets('question-2'), null)
+  assert.equal(loadCalls, 0)
 })
 
 test('preload and concurrent scenes share loads and retain templates until the final release', async () => {

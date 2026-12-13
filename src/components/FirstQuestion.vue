@@ -8,8 +8,24 @@ import {
 import { FIRST_QUESTION_ID } from '../three/question-asset-registry.js'
 import { mountFirstQuestionScene } from '../three/first-question-scene.js'
 
+const props = defineProps({
+  questionId: {
+    type: String,
+    required: true,
+  },
+  initialAnswer: {
+    type: Number,
+    default: 50,
+  },
+  hasNextQuestion: {
+    type: Boolean,
+    default: false,
+  },
+})
+const emit = defineEmits(['submit'])
+
 const sceneViewport = ref(null)
-const answer = ref(50)
+const answer = ref(props.initialAnswer)
 const sceneLoading = ref(true)
 const sceneError = ref('')
 let disposeScene
@@ -17,6 +33,10 @@ let sceneAssetLease
 let assetLoadController
 let sceneLoadAttempt = 0
 let componentUnmounted = false
+
+function submitCurrentAnswer() {
+  emit('submit', props.questionId, answer.value)
+}
 
 async function loadQuestionScene() {
   const attempt = ++sceneLoadAttempt
@@ -101,7 +121,12 @@ onBeforeUnmount(() => {
           :step="1"
         />
 
-        <button class="question-next-button" type="button" aria-disabled="true">
+        <button
+          class="question-next-button"
+          type="button"
+          :disabled="!hasNextQuestion"
+          @click="submitCurrentAnswer"
+        >
           Next question
         </button>
       </div>
@@ -245,7 +270,7 @@ onBeforeUnmount(() => {
   font-weight: 760;
   letter-spacing: 0.04em;
   box-shadow: 0 12px 28px rgb(29 33 31 / 12%);
-  cursor: default;
+  cursor: pointer;
 }
 
 .question-placeholder {

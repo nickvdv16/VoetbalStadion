@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import * as THREE from 'three'
 import { loadStadiumModel } from './three/stadium-model'
 import { createLandingCamera, fitCameraToModel } from './three/camera'
@@ -12,10 +12,30 @@ import {
   preloadNextQuestionAssets,
   releaseQuestionAssetPreloads,
 } from './three/question-asset-manager.js'
+import {
+  FIRST_QUESTION_ID,
+  getNextQuestionId,
+} from './three/question-asset-registry.js'
+import { createQuestionFlow } from './question-flow.js'
 import FirstQuestion from './components/FirstQuestion.vue'
+import QuestionTwoPlaceholder from './components/QuestionTwoPlaceholder.vue'
 
 const viewport = ref(null)
-const showFirstQuestion = ref(false)
+const questionFlow = createQuestionFlow()
+const { activeQuestionId, answers, enterQuestion, submitAnswer } = questionFlow
+const questionComponents = {
+  'question-1': FirstQuestion,
+  'question-2': QuestionTwoPlaceholder,
+}
+const activeQuestion = computed(() => {
+  const questionId = activeQuestionId.value
+  if (!questionId) return null
+  return {
+    id: questionId,
+    component: questionComponents[questionId],
+    hasNextQuestion: getNextQuestionId(questionId) !== null,
+  }
+})
 const introFading = ref(false)
 const showWhiteOverlay = ref(false)
 const whiteOverlayOpacity = ref(0)
@@ -139,7 +159,7 @@ function requestEntranceTransition() {
   if (
     transitionQueued.value
     || transitionStarted.value
-    || showFirstQuestion.value
+    || activeQuestionId.value
   ) return
 
   transitionQueued.value = true
@@ -225,7 +245,7 @@ function animate() {
 
   if (transitionComplete) {
     disposeLandingScene()
-    showFirstQuestion.value = true
+    enterQuestion(FIRST_QUESTION_ID)
   }
 }
 
@@ -311,7 +331,7 @@ onBeforeUnmount(() => {
       <button
         class="start-button"
         type="button"
-        :disabled="transitionQueued || transitionStarted || showFirstQuestion"
+        :disabled="transitionQueued || transitionStarted || activeQuestionId"
         @click="requestEntranceTransition"
       >
         Start the experience
@@ -334,7 +354,16 @@ onBeforeUnmount(() => {
     aria-hidden="true"
   ></div>
 
-  <Transition name="question" @after-enter="onQuestionEntered">
-    <FirstQuestion v-if="showFirstQuestion" />
+  <Transition name="question" mode="out-in" @after-enter="onQuestionEntered">
+    <component
+      :is="activeQuestion.component"
+      v-if="activeQuestion"
+      :key="activeQuestion.id"
+      :question-id="activeQuestion.id"
+      :initial-answer="answers[activeQuestion.id] ?? 50"
+      :answers="answers"
+      :has-next-question="activeQuestion.hasNextQuestion"
+      @submit="submitAnswer"
+    />
   </Transition>
 </template>
