@@ -46,9 +46,9 @@ Question components receive their stable ID and initial answer and emit a
 `submit` event with the numeric answer. They should not choose the destination
 question or create a separate answer store. The app-lifetime flow stores
 submitted answers in memory by question ID and retains them when components
-unmount; answers are not persisted between page loads. The temporary second
-question demonstrates the shared navigation and answer flow without
-implementing its eventual content or a results screen.
+unmount; answers are not persisted between page loads. Question 2 uses the
+same flow and preloads its registered scene assets while question 1 is
+displayed.
 
 Run the focused asset-manager tests with:
 
@@ -60,3 +60,11 @@ npm test
 
 - **Beetle/Fusca (Version 1)** by soujagah: [Sketchfab model](https://skfb.ly/6GFDP). Licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/).
 - **Earth - Globe** by GPTchatly: [Sketchfab model](https://skfb.ly/pMnr6). Licensed under [Creative Commons Attribution 4.0](http://creativecommons.org/licenses/by/4.0/).
+- **Atomium** by Viddalm: [Sketchfab model](https://sketchfab.com/3d-models/atomium-333d8073ebe949909428c0b9cef02425). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Use of the Atomium image also requires prior authorization from [Atomium ASBL](https://atomium.be/copyright?lang=en); the uploader's license does not establish that separate permission.
+- **Statue Of Liberty** by Gravity Jack: [Sketchfab model](https://sketchfab.com/3d-models/statue-of-liberty-84094e8d5e724b5c882cf576ca12e44e). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Low Poly Boeing 787 Dreamliner** by Mauro3D: [Sketchfab model](https://sketchfab.com/3d-models/low-poly-boeing-787-dreamliner-50baa323fabd49a6b861096cb88e5c25). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Model positioning and scaling are performed in the scene. Any changes to the
+model files themselves must be identified as required by their licenses. Do
+not publicly distribute the Atomium model until the required written
+authorization has been obtained.

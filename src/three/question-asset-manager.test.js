@@ -31,21 +31,66 @@ test('question registry identifies the first and next questions', () => {
   assert.equal(getNextQuestionId(FIRST_QUESTION_ID), 'question-2')
   assert.equal(getNextQuestionId('question-2'), null)
   assert.deepEqual(getQuestionAssetIds(FIRST_QUESTION_ID), ['earth', 'beetle'])
-  assert.deepEqual(getQuestionAssetIds('question-2'), [])
+  assert.deepEqual(getQuestionAssetIds('question-2'), [
+    'atomium',
+    'statue-of-liberty',
+    'airplane',
+  ])
   assert.throws(() => getNextQuestionId('unregistered'), /not in the question order/)
 })
 
-test('preloading a registered question without assets does no work', () => {
-  let loadCalls = 0
+test('question-two preload is reused by acquisition without duplicate asset loads', async () => {
+  const loadCalls = new Map()
   const manager = createQuestionAssetManager({
-    loadGLTF() {
-      loadCalls += 1
-      throw new Error('No assets should be loaded')
+    async loadGLTF(descriptor) {
+      loadCalls.set(descriptor.id, (loadCalls.get(descriptor.id) ?? 0) + 1)
+      return createGltf(descriptor.id)
     },
+    cloneScene: (scene) => scene.clone(true),
   })
 
-  assert.equal(manager.preloadQuestionAssets('question-2'), null)
-  assert.equal(loadCalls, 0)
+  const preload = manager.preloadQuestionAssets('question-2')
+  await preload.promise
+  const lease = await manager.acquireQuestionAssets('question-2')
+
+  assert.deepEqual(Object.keys(lease.assets), [
+    'atomium',
+    'statue-of-liberty',
+    'airplane',
+  ])
+  assert.deepEqual([...loadCalls.entries()], [
+    ['atomium', 1],
+    ['statue-of-liberty', 1],
+    ['airplane', 1],
+  ])
+  lease.release()
+})
+
+test('question-two preload failures can retry without reloading successful assets', async () => {
+  const loadCalls = new Map()
+  let failAirplaneOnce = true
+  const manager = createQuestionAssetManager({
+    async loadGLTF(descriptor) {
+      loadCalls.set(descriptor.id, (loadCalls.get(descriptor.id) ?? 0) + 1)
+      if (descriptor.id === 'airplane' && failAirplaneOnce) {
+        failAirplaneOnce = false
+        throw new Error('temporary airplane load failure')
+      }
+      return createGltf(descriptor.id)
+    },
+    cloneScene: (scene) => scene.clone(true),
+  })
+
+  await assert.rejects(
+    manager.preloadQuestionAssets('question-2').promise,
+    /temporary airplane load failure/,
+  )
+  const lease = await manager.acquireQuestionAssets('question-2')
+
+  assert.equal(loadCalls.get('atomium'), 1)
+  assert.equal(loadCalls.get('statue-of-liberty'), 1)
+  assert.equal(loadCalls.get('airplane'), 2)
+  lease.release()
 })
 
 test('preload and concurrent scenes share loads and retain templates until the final release', async () => {

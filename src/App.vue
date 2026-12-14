@@ -18,21 +18,23 @@ import {
 } from './three/question-asset-registry.js'
 import { createQuestionFlow } from './question-flow.js'
 import FirstQuestion from './components/FirstQuestion.vue'
-import QuestionTwoPlaceholder from './components/QuestionTwoPlaceholder.vue'
+import SecondQuestion from './components/SecondQuestion.vue'
 
 const viewport = ref(null)
 const questionFlow = createQuestionFlow()
 const { activeQuestionId, answers, enterQuestion, submitAnswer } = questionFlow
-const questionComponents = {
-  'question-1': FirstQuestion,
-  'question-2': QuestionTwoPlaceholder,
+const questionViews = {
+  'question-1': { component: FirstQuestion, defaultAnswer: 50 },
+  'question-2': { component: SecondQuestion, defaultAnswer: 250 },
 }
 const activeQuestion = computed(() => {
   const questionId = activeQuestionId.value
   if (!questionId) return null
+  const questionView = questionViews[questionId]
   return {
     id: questionId,
-    component: questionComponents[questionId],
+    component: questionView.component,
+    defaultAnswer: questionView.defaultAnswer,
     hasNextQuestion: getNextQuestionId(questionId) !== null,
   }
 })
@@ -360,8 +362,7 @@ onBeforeUnmount(() => {
       v-if="activeQuestion"
       :key="activeQuestion.id"
       :question-id="activeQuestion.id"
-      :initial-answer="answers[activeQuestion.id] ?? 50"
-      :answers="answers"
+      :initial-answer="answers[activeQuestion.id] ?? activeQuestion.defaultAnswer"
       :has-next-question="activeQuestion.hasNextQuestion"
       @submit="submitAnswer"
     />
