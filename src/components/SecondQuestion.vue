@@ -21,9 +21,11 @@ const props = defineProps({
     default: false,
   },
 })
+const emit = defineEmits(['submit'])
 
 const sceneViewport = ref(null)
 const answer = ref(props.initialAnswer)
+const isSubmitting = ref(false)
 const sceneLoading = ref(true)
 const sceneError = ref('')
 let disposeScene
@@ -31,6 +33,13 @@ let sceneAssetLease
 let assetLoadController
 let sceneLoadAttempt = 0
 let componentUnmounted = false
+
+function submitCurrentAnswer() {
+  if (isSubmitting.value || !props.hasNextQuestion) return
+
+  isSubmitting.value = true
+  emit('submit', props.questionId, answer.value)
+}
 
 async function loadQuestionScene() {
   const attempt = ++sceneLoadAttempt
@@ -120,7 +129,8 @@ onBeforeUnmount(() => {
         <button
           class="question-next-button"
           type="button"
-          :disabled="!hasNextQuestion"
+          :disabled="!hasNextQuestion || isSubmitting"
+          @click="submitCurrentAnswer"
         >
           Next question
         </button>

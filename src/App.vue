@@ -14,11 +14,13 @@ import {
 } from './three/question-asset-manager.js'
 import {
   FIRST_QUESTION_ID,
+  THIRD_QUESTION_ID,
   getNextQuestionId,
 } from './three/question-asset-registry.js'
 import { createQuestionFlow } from './question-flow.js'
 import FirstQuestion from './components/FirstQuestion.vue'
 import SecondQuestion from './components/SecondQuestion.vue'
+import ThirdQuestion from './components/ThirdQuestion.vue'
 
 const viewport = ref(null)
 const questionFlow = createQuestionFlow()
@@ -26,6 +28,7 @@ const { activeQuestionId, answers, enterQuestion, submitAnswer } = questionFlow
 const questionViews = {
   'question-1': { component: FirstQuestion, defaultAnswer: 50 },
   'question-2': { component: SecondQuestion, defaultAnswer: 250 },
+  [THIRD_QUESTION_ID]: { component: ThirdQuestion, defaultAnswer: 0 },
 }
 const activeQuestion = computed(() => {
   const questionId = activeQuestionId.value
@@ -36,6 +39,7 @@ const activeQuestion = computed(() => {
     component: questionView.component,
     defaultAnswer: questionView.defaultAnswer,
     hasNextQuestion: getNextQuestionId(questionId) !== null,
+    props: questionId === THIRD_QUESTION_ID ? { answers } : {},
   }
 })
 const introFading = ref(false)
@@ -364,6 +368,7 @@ onBeforeUnmount(() => {
       :question-id="activeQuestion.id"
       :initial-answer="answers[activeQuestion.id] ?? activeQuestion.defaultAnswer"
       :has-next-question="activeQuestion.hasNextQuestion"
+      v-bind="activeQuestion.props"
       @submit="submitAnswer"
     />
   </Transition>

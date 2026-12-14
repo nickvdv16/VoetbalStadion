@@ -3,6 +3,7 @@ import test from 'node:test'
 import { Group, Mesh, BoxGeometry, MeshStandardMaterial } from 'three'
 import {
   FIRST_QUESTION_ID,
+  THIRD_QUESTION_ID,
   getNextQuestionId,
   getQuestionAssetIds,
 } from './question-asset-registry.js'
@@ -29,14 +30,25 @@ function deferred() {
 test('question registry identifies the first and next questions', () => {
   assert.equal(getNextQuestionId(null), FIRST_QUESTION_ID)
   assert.equal(getNextQuestionId(FIRST_QUESTION_ID), 'question-2')
-  assert.equal(getNextQuestionId('question-2'), null)
+  assert.equal(getNextQuestionId('question-2'), THIRD_QUESTION_ID)
+  assert.equal(getNextQuestionId(THIRD_QUESTION_ID), null)
   assert.deepEqual(getQuestionAssetIds(FIRST_QUESTION_ID), ['earth', 'beetle'])
   assert.deepEqual(getQuestionAssetIds('question-2'), [
     'atomium',
     'statue-of-liberty',
     'airplane',
   ])
+  assert.deepEqual(getQuestionAssetIds(THIRD_QUESTION_ID), [])
   assert.throws(() => getNextQuestionId('unregistered'), /not in the question order/)
+})
+
+test('question 3 has no asset preload or scene dependencies', async () => {
+  const manager = createQuestionAssetManager()
+
+  assert.equal(manager.preloadQuestionAssets(THIRD_QUESTION_ID), null)
+  const lease = await manager.acquireQuestionAssets(THIRD_QUESTION_ID)
+  assert.deepEqual(lease.assets, {})
+  lease.release()
 })
 
 test('question-two preload is reused by acquisition without duplicate asset loads', async () => {
