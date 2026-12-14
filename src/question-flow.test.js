@@ -3,6 +3,7 @@ import test from 'node:test'
 import { createQuestionFlow } from './question-flow.js'
 import {
   FIRST_QUESTION_ID,
+  FOURTH_QUESTION_ID,
   QUESTION_ORDER,
   THIRD_QUESTION_ID,
 } from './three/question-asset-registry.js'
@@ -57,30 +58,36 @@ test('question 1 and question 2 answers are stored independently', () => {
   }
 })
 
-test('question 3 stores its answer without navigating past the registry', () => {
-  const flow = createQuestionFlow(createPreloaderSpy())
-  flow.enterQuestion(FIRST_QUESTION_ID)
-  flow.submitAnswer(FIRST_QUESTION_ID, 12)
+test('question 3 answers are stored independently and navigate to question 4', () => {
+  for (const answer of [0, 125000, 250000]) {
+    const flow = createQuestionFlow(createPreloaderSpy())
+    flow.enterQuestion(FIRST_QUESTION_ID)
+    flow.submitAnswer(FIRST_QUESTION_ID, 37)
+    flow.submitAnswer(QUESTION_ORDER[1], 250)
 
-  flow.submitAnswer(QUESTION_ORDER[1], 250)
-  assert.equal(flow.submitAnswer(THIRD_QUESTION_ID, 0), null)
-  assert.equal(flow.activeQuestionId.value, THIRD_QUESTION_ID)
-  assert.equal(flow.answers[THIRD_QUESTION_ID], 0)
+    assert.equal(flow.submitAnswer(THIRD_QUESTION_ID, answer), FOURTH_QUESTION_ID)
+    assert.equal(flow.activeQuestionId.value, FOURTH_QUESTION_ID)
+    assert.equal(flow.answers[FIRST_QUESTION_ID], 37)
+    assert.equal(flow.answers[QUESTION_ORDER[1]], 250)
+    assert.equal(flow.answers[THIRD_QUESTION_ID], answer)
+  }
 })
 
-test('rapid duplicate submissions cannot advance past question 3', () => {
+test('rapid duplicate question-three submissions cannot skip question 4', () => {
   const flow = createQuestionFlow(createPreloaderSpy())
   flow.enterQuestion(FIRST_QUESTION_ID)
   flow.submitAnswer(FIRST_QUESTION_ID, 37)
   flow.submitAnswer(QUESTION_ORDER[1], 250)
+  flow.submitAnswer(THIRD_QUESTION_ID, 125000)
 
   assert.throws(
-    () => flow.submitAnswer(QUESTION_ORDER[1], 500),
+    () => flow.submitAnswer(THIRD_QUESTION_ID, 250000),
     /not the active question/,
   )
-  assert.equal(flow.activeQuestionId.value, THIRD_QUESTION_ID)
+  assert.equal(flow.activeQuestionId.value, FOURTH_QUESTION_ID)
   assert.equal(flow.answers[FIRST_QUESTION_ID], 37)
   assert.equal(flow.answers[QUESTION_ORDER[1]], 250)
+  assert.equal(flow.answers[THIRD_QUESTION_ID], 125000)
 })
 
 test('flow rejects stale submissions, nonnumeric answers and out-of-order entry', () => {
