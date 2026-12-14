@@ -13,6 +13,7 @@ import {
   releaseQuestionAssetPreloads,
 } from './three/question-asset-manager.js'
 import {
+  FOURTH_QUESTION_ID,
   FIRST_QUESTION_ID,
   THIRD_QUESTION_ID,
   getNextQuestionId,
@@ -21,6 +22,7 @@ import { createQuestionFlow } from './question-flow.js'
 import FirstQuestion from './components/FirstQuestion.vue'
 import SecondQuestion from './components/SecondQuestion.vue'
 import ThirdQuestion from './components/ThirdQuestion.vue'
+import FourthQuestion from './components/FourthQuestion.vue'
 
 const viewport = ref(null)
 const questionFlow = createQuestionFlow()
@@ -29,6 +31,7 @@ const questionViews = {
   'question-1': { component: FirstQuestion, defaultAnswer: 50 },
   'question-2': { component: SecondQuestion, defaultAnswer: 250 },
   [THIRD_QUESTION_ID]: { component: ThirdQuestion, defaultAnswer: 125000 },
+  [FOURTH_QUESTION_ID]: { component: FourthQuestion, defaultAnswer: 0 },
 }
 const activeQuestion = computed(() => {
   const questionId = activeQuestionId.value
@@ -39,6 +42,7 @@ const activeQuestion = computed(() => {
     component: questionView.component,
     defaultAnswer: questionView.defaultAnswer,
     hasNextQuestion: getNextQuestionId(questionId) !== null,
+    props: questionId === FOURTH_QUESTION_ID ? { answers } : {},
   }
 })
 const introFading = ref(false)
@@ -367,6 +371,7 @@ onBeforeUnmount(() => {
       :question-id="activeQuestion.id"
       :initial-answer="answers[activeQuestion.id] ?? activeQuestion.defaultAnswer"
       :has-next-question="activeQuestion.hasNextQuestion"
+      v-bind="activeQuestion.props"
       @submit="submitAnswer"
     />
   </Transition>
