@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createQuestionFlow } from './question-flow.js'
-import { FIRST_QUESTION_ID, QUESTION_ORDER } from './three/question-asset-registry.js'
+import {
+  FIRST_QUESTION_ID,
+  QUESTION_ORDER,
+  THIRD_QUESTION_ID,
+} from './three/question-asset-registry.js'
 
 function createPreloaderSpy() {
   const calls = []
@@ -37,14 +41,46 @@ test('zero is stored as a valid answer and remains available after navigation', 
   assert.equal(flow.activeQuestionId.value, 'question-2')
 })
 
-test('final question stores its answer without navigating past the registry', () => {
+test('question 1 and question 2 answers are stored independently', () => {
+  const secondQuestionId = QUESTION_ORDER[1]
+
+  for (const answer of [0, 250, 500]) {
+    const flow = createQuestionFlow(createPreloaderSpy())
+    flow.enterQuestion(FIRST_QUESTION_ID)
+    flow.submitAnswer(FIRST_QUESTION_ID, 37)
+
+    assert.equal(flow.answers[FIRST_QUESTION_ID], 37)
+    assert.equal(flow.submitAnswer(secondQuestionId, answer), THIRD_QUESTION_ID)
+    assert.equal(flow.answers[FIRST_QUESTION_ID], 37)
+    assert.equal(flow.answers[secondQuestionId], answer)
+    assert.equal(flow.activeQuestionId.value, THIRD_QUESTION_ID)
+  }
+})
+
+test('question 3 stores its answer without navigating past the registry', () => {
   const flow = createQuestionFlow(createPreloaderSpy())
   flow.enterQuestion(FIRST_QUESTION_ID)
   flow.submitAnswer(FIRST_QUESTION_ID, 12)
 
-  assert.equal(flow.submitAnswer('question-2', 0), null)
-  assert.equal(flow.activeQuestionId.value, 'question-2')
-  assert.equal(flow.answers['question-2'], 0)
+  flow.submitAnswer(QUESTION_ORDER[1], 250)
+  assert.equal(flow.submitAnswer(THIRD_QUESTION_ID, 0), null)
+  assert.equal(flow.activeQuestionId.value, THIRD_QUESTION_ID)
+  assert.equal(flow.answers[THIRD_QUESTION_ID], 0)
+})
+
+test('rapid duplicate submissions cannot advance past question 3', () => {
+  const flow = createQuestionFlow(createPreloaderSpy())
+  flow.enterQuestion(FIRST_QUESTION_ID)
+  flow.submitAnswer(FIRST_QUESTION_ID, 37)
+  flow.submitAnswer(QUESTION_ORDER[1], 250)
+
+  assert.throws(
+    () => flow.submitAnswer(QUESTION_ORDER[1], 500),
+    /not the active question/,
+  )
+  assert.equal(flow.activeQuestionId.value, THIRD_QUESTION_ID)
+  assert.equal(flow.answers[FIRST_QUESTION_ID], 37)
+  assert.equal(flow.answers[QUESTION_ORDER[1]], 250)
 })
 
 test('flow rejects stale submissions, nonnumeric answers and out-of-order entry', () => {
