@@ -24,6 +24,11 @@ const assetDescriptors = Object.freeze({
     type: 'gltf',
     url: '/models/airplane.glb',
   }),
+  shower: Object.freeze({
+    id: 'shower',
+    type: 'gltf',
+    url: '/models/shower.glb',
+  }),
 })
 
 const questions = Object.freeze({
@@ -37,7 +42,7 @@ const questions = Object.freeze({
   }),
   'question-3': Object.freeze({
     id: 'question-3',
-    assetIds: Object.freeze([]),
+    assetIds: Object.freeze(['shower']),
   }),
 })
 

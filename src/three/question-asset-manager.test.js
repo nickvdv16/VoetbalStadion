@@ -38,16 +38,27 @@ test('question registry identifies the first and next questions', () => {
     'statue-of-liberty',
     'airplane',
   ])
-  assert.deepEqual(getQuestionAssetIds(THIRD_QUESTION_ID), [])
+  assert.deepEqual(getQuestionAssetIds(THIRD_QUESTION_ID), ['shower'])
   assert.throws(() => getNextQuestionId('unregistered'), /not in the question order/)
 })
 
-test('question 3 has no asset preload or scene dependencies', async () => {
-  const manager = createQuestionAssetManager()
+test('question-three preload is reused by acquisition without duplicate asset loads', async () => {
+  let loadCalls = 0
+  const manager = createQuestionAssetManager({
+    async loadGLTF(descriptor) {
+      loadCalls += 1
+      assert.equal(descriptor.url, '/models/shower.glb')
+      return createGltf(descriptor.id)
+    },
+    cloneScene: (scene) => scene.clone(true),
+  })
 
-  assert.equal(manager.preloadQuestionAssets(THIRD_QUESTION_ID), null)
+  const preload = manager.preloadQuestionAssets(THIRD_QUESTION_ID)
+  await preload.promise
   const lease = await manager.acquireQuestionAssets(THIRD_QUESTION_ID)
-  assert.deepEqual(lease.assets, {})
+
+  assert.deepEqual(Object.keys(lease.assets), ['shower'])
+  assert.equal(loadCalls, 1)
   lease.release()
 })
 

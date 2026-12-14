@@ -28,7 +28,7 @@ const { activeQuestionId, answers, enterQuestion, submitAnswer } = questionFlow
 const questionViews = {
   'question-1': { component: FirstQuestion, defaultAnswer: 50 },
   'question-2': { component: SecondQuestion, defaultAnswer: 250 },
-  [THIRD_QUESTION_ID]: { component: ThirdQuestion, defaultAnswer: 0 },
+  [THIRD_QUESTION_ID]: { component: ThirdQuestion, defaultAnswer: 125000 },
 }
 const activeQuestion = computed(() => {
   const questionId = activeQuestionId.value
@@ -39,7 +39,6 @@ const activeQuestion = computed(() => {
     component: questionView.component,
     defaultAnswer: questionView.defaultAnswer,
     hasNextQuestion: getNextQuestionId(questionId) !== null,
-    props: questionId === THIRD_QUESTION_ID ? { answers } : {},
   }
 })
 const introFading = ref(false)
@@ -368,7 +367,6 @@ onBeforeUnmount(() => {
       :question-id="activeQuestion.id"
       :initial-answer="answers[activeQuestion.id] ?? activeQuestion.defaultAnswer"
       :has-next-question="activeQuestion.hasNextQuestion"
-      v-bind="activeQuestion.props"
       @submit="submitAnswer"
     />
   </Transition>
