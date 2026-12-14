@@ -63,6 +63,7 @@ npm test
 - **Atomium** by Viddalm: [Sketchfab model](https://sketchfab.com/3d-models/atomium-333d8073ebe949909428c0b9cef02425). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Use of the Atomium image also requires prior authorization from [Atomium ASBL](https://atomium.be/copyright?lang=en); the uploader's license does not establish that separate permission.
 - **Statue Of Liberty** by Gravity Jack: [Sketchfab model](https://sketchfab.com/3d-models/statue-of-liberty-84094e8d5e724b5c882cf576ca12e44e). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 - **Low Poly Boeing 787 Dreamliner** by Mauro3D: [Sketchfab model](https://sketchfab.com/3d-models/low-poly-boeing-787-dreamliner-50baa323fabd49a6b861096cb88e5c25). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Bathroom Shower** by The Motion Tree: [Sketchfab model](https://sketchfab.com/3d-models/bathroom-shower-5c83e56b60c74d27974009672b9c3fc9). Licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Model positioning and scaling are performed in the scene. Any changes to the
 model files themselves must be identified as required by their licenses. Do
