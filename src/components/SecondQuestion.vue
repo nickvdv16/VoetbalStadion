@@ -130,7 +130,7 @@ onBeforeUnmount(() => {
     <section
       ref="sceneViewport"
       class="question-scene"
-      aria-label="Static flight between Brussels and New York"
+      aria-label="Continuous airplane flight between Brussels and New York"
     >
       <div v-if="sceneLoading" class="scene-loading" role="status" aria-live="polite">
         <span class="scene-loading-spinner" aria-hidden="true"></span>
