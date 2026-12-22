@@ -91,7 +91,7 @@ test('rapid duplicate question-three submissions cannot skip question 4', () => 
   assert.equal(flow.answers[THIRD_QUESTION_ID], 125000)
 })
 
-test('question 4 answer is stored and navigates to the question 5 placeholder', () => {
+test('question 4 navigates to question 5 and question 5 answers are stored', () => {
   const flow = createQuestionFlow(createPreloaderSpy())
   flow.enterQuestion(FIRST_QUESTION_ID)
   flow.submitAnswer(FIRST_QUESTION_ID, 37)
@@ -102,7 +102,10 @@ test('question 4 answer is stored and navigates to the question 5 placeholder', 
   assert.equal(flow.answers[FOURTH_QUESTION_ID], 420)
   assert.equal(flow.activeQuestionId.value, FIFTH_QUESTION_ID)
   assert.equal(flow.submitAnswer(FIFTH_QUESTION_ID, 0), null)
-  assert.equal(flow.answers[FIFTH_QUESTION_ID], 0)
+  assert.deepEqual(
+    QUESTION_ORDER.map((questionId) => flow.answers[questionId]),
+    [37, 250, 125000, 420, 0],
+  )
 })
 
 test('flow rejects stale submissions, nonnumeric answers and out-of-order entry', () => {

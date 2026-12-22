@@ -44,7 +44,7 @@ test('question registry identifies the first and next questions', () => {
   ])
   assert.deepEqual(getQuestionAssetIds(THIRD_QUESTION_ID), ['shower'])
   assert.deepEqual(getQuestionAssetIds(FOURTH_QUESTION_ID), [])
-  assert.deepEqual(getQuestionAssetIds(FIFTH_QUESTION_ID), [])
+  assert.deepEqual(getQuestionAssetIds(FIFTH_QUESTION_ID), ['iphone'])
   assert.throws(() => getNextQuestionId('unregistered'), /not in the question order/)
 })
 
@@ -54,6 +54,26 @@ test('procedural question-four forest has no external asset dependencies', async
   assert.equal(manager.preloadQuestionAssets(FOURTH_QUESTION_ID), null)
   const lease = await manager.acquireQuestionAssets(FOURTH_QUESTION_ID)
   assert.deepEqual(lease.assets, {})
+  lease.release()
+})
+
+test('question-five preload is reused by acquisition without duplicate asset loads', async () => {
+  let loadCalls = 0
+  const manager = createQuestionAssetManager({
+    async loadGLTF(descriptor) {
+      loadCalls += 1
+      assert.equal(descriptor.url, '/models/iphone.glb')
+      return createGltf(descriptor.id)
+    },
+    cloneScene: (scene) => scene.clone(true),
+  })
+
+  const preload = manager.preloadQuestionAssets(FIFTH_QUESTION_ID)
+  await preload.promise
+  const lease = await manager.acquireQuestionAssets(FIFTH_QUESTION_ID)
+
+  assert.deepEqual(Object.keys(lease.assets), ['iphone'])
+  assert.equal(loadCalls, 1)
   lease.release()
 })
 
