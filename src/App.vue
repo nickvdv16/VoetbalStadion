@@ -15,6 +15,7 @@ import {
 import {
   FOURTH_QUESTION_ID,
   FIRST_QUESTION_ID,
+  FIFTH_QUESTION_ID,
   THIRD_QUESTION_ID,
   getNextQuestionId,
 } from './three/question-asset-registry.js'
@@ -23,6 +24,7 @@ import FirstQuestion from './components/FirstQuestion.vue'
 import SecondQuestion from './components/SecondQuestion.vue'
 import ThirdQuestion from './components/ThirdQuestion.vue'
 import FourthQuestion from './components/FourthQuestion.vue'
+import FifthQuestion from './components/FifthQuestion.vue'
 
 const viewport = ref(null)
 const questionFlow = createQuestionFlow()
@@ -32,6 +34,7 @@ const questionViews = {
   'question-2': { component: SecondQuestion, defaultAnswer: 250 },
   [THIRD_QUESTION_ID]: { component: ThirdQuestion, defaultAnswer: 125000 },
   [FOURTH_QUESTION_ID]: { component: FourthQuestion, defaultAnswer: 0 },
+  [FIFTH_QUESTION_ID]: { component: FifthQuestion, defaultAnswer: 0 },
 }
 const activeQuestion = computed(() => {
   const questionId = activeQuestionId.value
@@ -42,7 +45,7 @@ const activeQuestion = computed(() => {
     component: questionView.component,
     defaultAnswer: questionView.defaultAnswer,
     hasNextQuestion: getNextQuestionId(questionId) !== null,
-    props: questionId === FOURTH_QUESTION_ID ? { answers } : {},
+    props: {},
   }
 })
 const introFading = ref(false)
