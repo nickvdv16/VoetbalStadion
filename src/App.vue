@@ -25,10 +25,12 @@ import SecondQuestion from './components/SecondQuestion.vue'
 import ThirdQuestion from './components/ThirdQuestion.vue'
 import FourthQuestion from './components/FourthQuestion.vue'
 import FifthQuestion from './components/FifthQuestion.vue'
+import ResultsPlaceholder from './components/ResultsPlaceholder.vue'
 
 const viewport = ref(null)
 const questionFlow = createQuestionFlow()
 const { activeQuestionId, answers, enterQuestion, submitAnswer } = questionFlow
+const showResults = ref(false)
 const questionViews = {
   'question-1': { component: FirstQuestion, defaultAnswer: 50 },
   'question-2': { component: SecondQuestion, defaultAnswer: 250 },
@@ -48,6 +50,14 @@ const activeQuestion = computed(() => {
     props: {},
   }
 })
+
+function submitQuestionAnswer(questionId, answer) {
+  const nextQuestionId = submitAnswer(questionId, answer)
+  if (questionId === FIFTH_QUESTION_ID && nextQuestionId === null) {
+    showResults.value = true
+  }
+}
+
 const introFading = ref(false)
 const showWhiteOverlay = ref(false)
 const whiteOverlayOpacity = ref(0)
@@ -367,15 +377,20 @@ onBeforeUnmount(() => {
   ></div>
 
   <Transition name="question" mode="out-in" @after-enter="onQuestionEntered">
+    <ResultsPlaceholder
+      v-if="showResults"
+      key="results"
+      :answers="answers"
+    />
     <component
       :is="activeQuestion.component"
-      v-if="activeQuestion"
+      v-else-if="activeQuestion"
       :key="activeQuestion.id"
       :question-id="activeQuestion.id"
       :initial-answer="answers[activeQuestion.id] ?? activeQuestion.defaultAnswer"
       :has-next-question="activeQuestion.hasNextQuestion"
       v-bind="activeQuestion.props"
-      @submit="submitAnswer"
+      @submit="submitQuestionAnswer"
     />
   </Transition>
 </template>
