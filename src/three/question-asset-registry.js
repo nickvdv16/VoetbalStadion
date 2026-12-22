@@ -48,6 +48,10 @@ const questions = Object.freeze({
     id: 'question-4',
     assetIds: Object.freeze([]),
   }),
+  'question-5': Object.freeze({
+    id: 'question-5',
+    assetIds: Object.freeze([]),
+  }),
 })
 
 export const QUESTION_ORDER = Object.freeze([
@@ -55,10 +59,12 @@ export const QUESTION_ORDER = Object.freeze([
   'question-2',
   'question-3',
   'question-4',
+  'question-5',
 ])
 export const FIRST_QUESTION_ID = QUESTION_ORDER[0]
 export const THIRD_QUESTION_ID = QUESTION_ORDER[2]
 export const FOURTH_QUESTION_ID = QUESTION_ORDER[3]
+export const FIFTH_QUESTION_ID = QUESTION_ORDER[4]
 
 export function getAssetDescriptor(assetId) {
   const descriptor = Object.hasOwn(assetDescriptors, assetId)

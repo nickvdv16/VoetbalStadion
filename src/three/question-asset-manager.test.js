@@ -4,6 +4,7 @@ import { Group, Mesh, BoxGeometry, MeshStandardMaterial } from 'three'
 import {
   FIRST_QUESTION_ID,
   FOURTH_QUESTION_ID,
+  FIFTH_QUESTION_ID,
   THIRD_QUESTION_ID,
   getNextQuestionId,
   getQuestionAssetIds,
@@ -33,7 +34,8 @@ test('question registry identifies the first and next questions', () => {
   assert.equal(getNextQuestionId(FIRST_QUESTION_ID), 'question-2')
   assert.equal(getNextQuestionId('question-2'), THIRD_QUESTION_ID)
   assert.equal(getNextQuestionId(THIRD_QUESTION_ID), FOURTH_QUESTION_ID)
-  assert.equal(getNextQuestionId(FOURTH_QUESTION_ID), null)
+  assert.equal(getNextQuestionId(FOURTH_QUESTION_ID), FIFTH_QUESTION_ID)
+  assert.equal(getNextQuestionId(FIFTH_QUESTION_ID), null)
   assert.deepEqual(getQuestionAssetIds(FIRST_QUESTION_ID), ['earth', 'beetle'])
   assert.deepEqual(getQuestionAssetIds('question-2'), [
     'atomium',
@@ -42,10 +44,11 @@ test('question registry identifies the first and next questions', () => {
   ])
   assert.deepEqual(getQuestionAssetIds(THIRD_QUESTION_ID), ['shower'])
   assert.deepEqual(getQuestionAssetIds(FOURTH_QUESTION_ID), [])
+  assert.deepEqual(getQuestionAssetIds(FIFTH_QUESTION_ID), [])
   assert.throws(() => getNextQuestionId('unregistered'), /not in the question order/)
 })
 
-test('question-four placeholder has no asset preload or scene dependencies', async () => {
+test('procedural question-four forest has no external asset dependencies', async () => {
   const manager = createQuestionAssetManager()
 
   assert.equal(manager.preloadQuestionAssets(FOURTH_QUESTION_ID), null)

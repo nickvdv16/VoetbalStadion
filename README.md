@@ -37,7 +37,8 @@ resources after both preload pins and active scene leases are released.
 The question asset registry is also the source of question order. To add a
 question, register its stable ID and asset IDs in `src/three/question-asset-registry.js`,
 append the ID to `QUESTION_ORDER`, and map that ID to its Vue component in
-`src/App.vue`. A question with no 3D requirements should use an empty
+`src/App.vue`. Questions with no external 3D requirements can use procedural
+scene geometry and should use an empty
 `assetIds` array. The shared question flow uses this order for Next navigation
 and calls `preloadNextQuestionAssets(currentQuestionId)` when each question is
 entered, so only the next question's assets are warmed.

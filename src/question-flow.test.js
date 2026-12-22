@@ -4,6 +4,7 @@ import { createQuestionFlow } from './question-flow.js'
 import {
   FIRST_QUESTION_ID,
   FOURTH_QUESTION_ID,
+  FIFTH_QUESTION_ID,
   QUESTION_ORDER,
   THIRD_QUESTION_ID,
 } from './three/question-asset-registry.js'
@@ -88,6 +89,20 @@ test('rapid duplicate question-three submissions cannot skip question 4', () => 
   assert.equal(flow.answers[FIRST_QUESTION_ID], 37)
   assert.equal(flow.answers[QUESTION_ORDER[1]], 250)
   assert.equal(flow.answers[THIRD_QUESTION_ID], 125000)
+})
+
+test('question 4 answer is stored and navigates to the question 5 placeholder', () => {
+  const flow = createQuestionFlow(createPreloaderSpy())
+  flow.enterQuestion(FIRST_QUESTION_ID)
+  flow.submitAnswer(FIRST_QUESTION_ID, 37)
+  flow.submitAnswer(QUESTION_ORDER[1], 250)
+  flow.submitAnswer(THIRD_QUESTION_ID, 125000)
+
+  assert.equal(flow.submitAnswer(FOURTH_QUESTION_ID, 420), FIFTH_QUESTION_ID)
+  assert.equal(flow.answers[FOURTH_QUESTION_ID], 420)
+  assert.equal(flow.activeQuestionId.value, FIFTH_QUESTION_ID)
+  assert.equal(flow.submitAnswer(FIFTH_QUESTION_ID, 0), null)
+  assert.equal(flow.answers[FIFTH_QUESTION_ID], 0)
 })
 
 test('flow rejects stale submissions, nonnumeric answers and out-of-order entry', () => {
