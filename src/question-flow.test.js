@@ -114,6 +114,38 @@ test('flow rejects stale submissions, nonnumeric answers and out-of-order entry'
   assert.throws(() => flow.enterQuestion('question-2'), /expected "question-1"/)
   flow.enterQuestion(FIRST_QUESTION_ID)
   assert.throws(() => flow.submitAnswer('question-2', 1), /not the active question/)
-  assert.throws(() => flow.submitAnswer(FIRST_QUESTION_ID, '0'), /finite numbers/)
-  assert.throws(() => flow.submitAnswer(FIRST_QUESTION_ID, Number.NaN), /finite numbers/)
+  assert.throws(
+    () => flow.submitAnswer(FIRST_QUESTION_ID, '0'),
+    /non-negative safe integers/,
+  )
+  assert.throws(
+    () => flow.submitAnswer(FIRST_QUESTION_ID, Number.NaN),
+    /non-negative safe integers/,
+  )
+  assert.throws(
+    () => flow.submitAnswer(FIRST_QUESTION_ID, -1),
+    /non-negative safe integers/,
+  )
+  assert.throws(
+    () => flow.submitAnswer(FIRST_QUESTION_ID, 1.5),
+    /non-negative safe integers/,
+  )
+  assert.throws(
+    () => flow.submitAnswer(FIRST_QUESTION_ID, Number.MAX_SAFE_INTEGER + 1),
+    /non-negative safe integers/,
+  )
+})
+
+test('reset clears participant answers and permits a fresh first question', () => {
+  const flow = createQuestionFlow(createPreloaderSpy())
+  flow.enterQuestion(FIRST_QUESTION_ID)
+  flow.submitAnswer(FIRST_QUESTION_ID, 37)
+  flow.submitAnswer('question-2', 250)
+
+  flow.reset()
+
+  assert.equal(flow.activeQuestionId.value, null)
+  assert.deepEqual({ ...flow.answers }, {})
+  flow.enterQuestion(FIRST_QUESTION_ID)
+  assert.equal(flow.activeQuestionId.value, FIRST_QUESTION_ID)
 })

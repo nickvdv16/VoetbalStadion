@@ -37,8 +37,8 @@ export function createQuestionFlow({
     if (questionId !== activeQuestionId.value) {
       throw new Error(`Question "${questionId}" is not the active question.`)
     }
-    if (typeof value !== 'number' || !Number.isFinite(value)) {
-      throw new TypeError('Question answers must be finite numbers.')
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new TypeError('Question answers must be non-negative safe integers.')
     }
 
     answers[questionId] = value
@@ -47,10 +47,18 @@ export function createQuestionFlow({
     return nextQuestionId
   }
 
+  function reset() {
+    Object.keys(answers).forEach((questionId) => {
+      delete answers[questionId]
+    })
+    activeQuestionId.value = null
+  }
+
   return {
     activeQuestionId,
     answers,
     enterQuestion,
     submitAnswer,
+    reset,
   }
 }

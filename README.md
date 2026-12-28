@@ -9,6 +9,35 @@ npm install
 npm run dev
 ```
 
+### Running with the quiz backend
+
+Start the backend separately and make sure it listens at `http://localhost:3000`.
+Configure the frontend API origin by copying `.env.example` to `.env.local`:
+
+```sh
+cp .env.example .env.local
+npm run dev
+```
+
+In PowerShell, use `Copy-Item .env.example .env.local` instead of `cp`. Vite
+loads `VITE_API_URL` from the local environment file; restart the dev server
+after changing it. The API URL is public browser configuration and must not
+contain secrets.
+
+The backend must allow the frontend's origin through CORS (typically
+`http://localhost:5173`, or the alternate port Vite reports), including `GET`
+and `POST` requests with the JSON `Content-Type` header and their `OPTIONS`
+preflight. Configure this in the backend project; this frontend does not change
+backend CORS settings.
+
+The frontend sends one submission after the last quiz question and then loads
+results using the returned submission ID. If a submission request fails due to
+a network problem, the backend might already have stored it before the
+connection was lost. Retrying that failed submission is manual and may create a
+duplicate; the current API contract has no idempotency key to prevent this.
+When the submission response succeeds but results loading fails, the frontend
+retries only the results request with the existing submission ID.
+
 ## Production build
 
 ```sh

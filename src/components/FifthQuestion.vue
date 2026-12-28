@@ -20,11 +20,16 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  submissionPending: {
+    type: Boolean,
+    default: false,
+  },
 })
 const emit = defineEmits(['submit'])
 
 const sceneViewport = ref(null)
 const answer = ref(props.initialAnswer)
+const isSubmitting = ref(false)
 const sceneLoading = ref(true)
 const sceneError = ref('')
 let sceneController
@@ -41,6 +46,9 @@ watch(answer, (value) => {
 }, { flush: 'sync' })
 
 function submitAnswer() {
+  if (isSubmitting.value || props.submissionPending) return
+
+  isSubmitting.value = true
   emit('submit', props.questionId, answer.value)
 }
 
@@ -151,6 +159,7 @@ onBeforeUnmount(() => {
         <button
           class="question-next-button"
           type="button"
+          :disabled="isSubmitting || submissionPending"
           @click="submitAnswer"
         >
           View results
@@ -302,6 +311,11 @@ onBeforeUnmount(() => {
   letter-spacing: 0.04em;
   box-shadow: 0 12px 28px rgb(29 33 31 / 12%);
   cursor: pointer;
+}
+
+.question-next-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
 }
 
 .question-next-button:disabled {
