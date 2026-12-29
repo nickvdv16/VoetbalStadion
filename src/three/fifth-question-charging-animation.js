@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 const canvasWidth = 512
-const maximumAnswer = 250000
+const maximumAnswer = 30000000
 const slowestChargeDurationSeconds = 12
 const fastestChargeDurationSeconds = 2
 const fullChargeHoldSeconds = 1

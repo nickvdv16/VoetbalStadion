@@ -152,8 +152,8 @@ onBeforeUnmount(() => {
           v-model="answer"
           label="FULL CHARGES"
           :min="0"
-          :max="250000"
-          :step="1"
+          :max="30000000"
+          :step="10000"
         />
 
         <button

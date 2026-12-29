@@ -101,10 +101,10 @@ test('question 4 navigates to question 5 and question 5 answers are stored', () 
   assert.equal(flow.submitAnswer(FOURTH_QUESTION_ID, 420), FIFTH_QUESTION_ID)
   assert.equal(flow.answers[FOURTH_QUESTION_ID], 420)
   assert.equal(flow.activeQuestionId.value, FIFTH_QUESTION_ID)
-  assert.equal(flow.submitAnswer(FIFTH_QUESTION_ID, 0), null)
+  assert.equal(flow.submitAnswer(FIFTH_QUESTION_ID, 14500000), null)
   assert.deepEqual(
     QUESTION_ORDER.map((questionId) => flow.answers[questionId]),
-    [37, 250, 125000, 420, 0],
+    [37, 250, 125000, 420, 14500000],
   )
 })
 
