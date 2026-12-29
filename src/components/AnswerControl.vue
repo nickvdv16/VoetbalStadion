@@ -1,5 +1,6 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { formatNumber, parseFormattedInteger } from '../number-format.js'
 
 const props = defineProps({
   id: {
@@ -30,6 +31,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 const numberInput = ref(null)
+const inputValue = ref(formatNumber(props.modelValue))
 const labelId = computed(() => `${props.id}-label`)
 const sliderId = computed(() => `${props.id}-slider`)
 const progress = computed(() => {
@@ -38,20 +40,46 @@ const progress = computed(() => {
   return Math.min(100, Math.max(0, percentage))
 })
 
+watch(() => props.modelValue, (value) => {
+  inputValue.value = formatNumber(value)
+}, { flush: 'sync' })
+
 function clamp(value) {
   return Math.min(props.max, Math.max(props.min, value))
 }
 
+function getCaretPosition(value, digitCount) {
+  if (digitCount <= 0) return 0
+
+  let digitsFound = 0
+  for (let index = 0; index < value.length; index += 1) {
+    if (/\d/.test(value[index])) {
+      digitsFound += 1
+      if (digitsFound === digitCount) return index + 1
+    }
+  }
+  return value.length
+}
+
 function updateFromNumber(event) {
   const input = event.target
-  if (input.value === '') return
+  inputValue.value = input.value
 
-  const value = Number(input.value)
-  if (!Number.isInteger(value)) return
+  const value = parseFormattedInteger(input.value)
+  if (value === null) return
 
   const boundedValue = clamp(value)
+  const caret = input.selectionStart ?? input.value.length
+  const digitCount = input.value.slice(0, caret).replace(/\./g, '').length
+  inputValue.value = formatNumber(boundedValue)
   emit('update:modelValue', boundedValue)
-  input.value = String(boundedValue)
+  nextTick(() => {
+    if (!numberInput.value) return
+
+    numberInput.value.value = formatNumber(props.modelValue)
+    const nextCaret = getCaretPosition(numberInput.value.value, digitCount)
+    numberInput.value.setSelectionRange(nextCaret, nextCaret)
+  })
 }
 
 function updateFromSlider(event) {
@@ -59,9 +87,7 @@ function updateFromSlider(event) {
 }
 
 function restoreLastValidValue() {
-  if (numberInput.value) {
-    numberInput.value.value = String(props.modelValue)
-  }
+  inputValue.value = formatNumber(props.modelValue)
 }
 </script>
 
@@ -72,9 +98,9 @@ function restoreLastValidValue() {
       :id="`${id}-number`"
       ref="numberInput"
       class="answer-input"
-      type="number"
+      type="text"
       inputmode="numeric"
-      :value="modelValue"
+      :value="inputValue"
       :min="min"
       :max="max"
       :step="step"
@@ -126,12 +152,6 @@ function restoreLastValidValue() {
   line-height: 58px;
   text-align: center;
   appearance: textfield;
-}
-
-.answer-input::-webkit-inner-spin-button,
-.answer-input::-webkit-outer-spin-button {
-  margin: 0;
-  appearance: none;
 }
 
 .answer-input:focus-visible,

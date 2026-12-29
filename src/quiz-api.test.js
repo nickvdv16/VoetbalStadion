@@ -7,7 +7,7 @@ const questionAnswers = {
   'question-2': 250,
   'question-3': 125000,
   'question-4': 5000,
-  'question-5': 80000,
+  'question-5': 14500000,
 }
 
 const apiAnswers = {
@@ -15,7 +15,7 @@ const apiAnswers = {
   oneWayFlightsBrusselsToNewYork: 250,
   hotShowers: 125000,
   trees: 5000,
-  fullSmartphoneCharges: 80000,
+  fullSmartphoneCharges: 14500000,
 }
 
 function jsonResponse(data, options = {}) {

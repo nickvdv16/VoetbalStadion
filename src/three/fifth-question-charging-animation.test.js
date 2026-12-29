@@ -51,7 +51,7 @@ test('charging display synchronizes percentage and circular progress without red
   const { canvas, state: drawing } = createCanvasHarness()
   const animation = createFifthQuestionChargingAnimation(display, {
     createCanvas: () => canvas,
-    initialAnswer: 250000,
+    initialAnswer: 30000000,
   })
   const overlay = animation.overlay
   const texture = overlay.material.map
@@ -107,8 +107,8 @@ test('estimate controls charging speed and pauses without resetting progress', (
   assert.equal(animation.update(6), false)
   assert.equal(drawing.texts.at(-1), '0%')
 
-  animation.setAnswer(1)
-  assert.equal(animation.update(6), true)
+  animation.setAnswer(15000000)
+  assert.equal(animation.update(3.5), true)
   assert.equal(drawing.texts.at(-1), '50%')
 
   const textureVersion = texture.version
@@ -117,7 +117,7 @@ test('estimate controls charging speed and pauses without resetting progress', (
   assert.equal(drawing.texts.at(-1), '50%')
   assert.equal(texture.version, textureVersion)
 
-  animation.setAnswer(250000)
+  animation.setAnswer(30000000)
   assert.equal(animation.update(0.5), true)
   assert.equal(drawing.texts.at(-1), '75%')
   assert.equal(overlay, animation.overlay)
@@ -140,19 +140,33 @@ test('charging duration varies within bounds and invalid estimates are rejected'
   assert.equal(drawing.texts.at(-1), '50%')
   animation.dispose()
 
+  const midpointDrawing = createCanvasHarness()
   const midpoint = createFifthQuestionChargingAnimation(display, {
-    createCanvas: () => createCanvasHarness().canvas,
+    createCanvas: () => midpointDrawing.canvas,
   })
-  midpoint.setAnswer(125000)
+  midpoint.setAnswer(15000000)
   assert.equal(midpoint.update(3.5), true)
+  assert.equal(midpointDrawing.state.texts.at(-1), '50%')
   midpoint.dispose()
 
-  const maximum = createFifthQuestionChargingAnimation(display, {
-    createCanvas: () => createCanvasHarness().canvas,
+  const referenceDrawing = createCanvasHarness()
+  const referenceEstimate = createFifthQuestionChargingAnimation(display, {
+    createCanvas: () => referenceDrawing.canvas,
   })
-  maximum.setAnswer(250000)
+  referenceEstimate.setAnswer(14500000)
+  assert.equal(referenceEstimate.update(43 / 12), true)
+  assert.equal(referenceDrawing.state.texts.at(-1), '50%')
+  referenceEstimate.dispose()
+
+  const maximumDrawing = createCanvasHarness()
+  const maximum = createFifthQuestionChargingAnimation(display, {
+    createCanvas: () => maximumDrawing.canvas,
+  })
+  maximum.setAnswer(30000000)
   assert.equal(maximum.update(1), true)
+  assert.equal(maximumDrawing.state.texts.at(-1), '50%')
   assert.equal(maximum.update(1), true)
+  assert.equal(maximumDrawing.state.texts.at(-1), '100%')
   maximum.dispose()
 
   const invalid = createFifthQuestionChargingAnimation(display, {

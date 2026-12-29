@@ -1,5 +1,6 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue'
+import { formatNumber } from '../number-format.js'
 
 const props = defineProps({
   status: {
@@ -28,12 +29,8 @@ const resultRows = [
 const isLoading = () => ['submitting', 'loading-results'].includes(props.status)
 const isSubmitError = () => props.status === 'submit-error'
 
-function formatValue(value) {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
-}
-
 function formatAverage(value) {
-  return formatValue(Math.round(value))
+  return formatNumber(Math.round(value))
 }
 
 let previousBodyOverflowY
@@ -97,7 +94,7 @@ onBeforeUnmount(() => {
           <div class="results-values">
             <div class="results-value">
               <span class="results-value-label">Submitted</span>
-              <strong>{{ formatValue(results[row.field].submittedValue) }}</strong>
+              <strong>{{ formatNumber(results[row.field].submittedValue) }}</strong>
             </div>
             <div class="results-value">
               <span class="results-value-label">Average</span>
@@ -105,7 +102,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="results-value">
               <span class="results-value-label">Correct</span>
-              <strong>{{ formatValue(results[row.field].correctValue) }}</strong>
+              <strong>{{ formatNumber(results[row.field].correctValue) }}</strong>
             </div>
           </div>
         </li>
