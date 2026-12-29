@@ -1,20 +1,40 @@
 <script setup>
 import { onBeforeUnmount, onMounted } from 'vue'
 
-defineProps({
-  answers: {
-    type: Object,
+const props = defineProps({
+  status: {
+    type: String,
     required: true,
   },
+  results: {
+    type: Object,
+    default: null,
+  },
+  error: {
+    type: String,
+    default: '',
+  },
 })
+const emit = defineEmits(['retry-submission', 'retry-results', 'start-new-quiz'])
 
-const answerRows = [
-  { id: 'question-1', label: 'Question 1', unit: 'Times around the world' },
-  { id: 'question-2', label: 'Question 2', unit: 'One-way flights' },
-  { id: 'question-3', label: 'Question 3', unit: 'Hot showers' },
-  { id: 'question-4', label: 'Question 4', unit: 'Trees' },
-  { id: 'question-5', label: 'Question 5', unit: 'Full charges' },
+const resultRows = [
+  { field: 'carTripsAroundTheWorld', label: 'Question 1', unit: 'Times around the world' },
+  { field: 'oneWayFlightsBrusselsToNewYork', label: 'Question 2', unit: 'One-way flights' },
+  { field: 'hotShowers', label: 'Question 3', unit: 'Hot showers' },
+  { field: 'trees', label: 'Question 4', unit: 'Trees' },
+  { field: 'fullSmartphoneCharges', label: 'Question 5', unit: 'Full charges' },
 ]
+
+const isLoading = () => ['submitting', 'loading-results'].includes(props.status)
+const isSubmitError = () => props.status === 'submit-error'
+
+function formatValue(value) {
+  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value)
+}
+
+function formatAverage(value) {
+  return formatValue(Math.round(value))
+}
 
 let previousBodyOverflowY
 let previousDocumentOverflowX
@@ -47,17 +67,58 @@ onBeforeUnmount(() => {
     <section class="results-card">
       <p class="results-brand">The Other Score</p>
       <p class="results-eyebrow">Your submitted estimates</p>
-      <h1 id="results-title">Results are coming soon</h1>
+      <h1 id="results-title">Your results</h1>
 
-      <ol class="results-list">
-        <li v-for="row in answerRows" :key="row.id" class="results-row">
+      <div v-if="isLoading()" class="results-status" role="status" aria-live="polite">
+        <span class="results-loading-spinner" aria-hidden="true"></span>
+        <span>{{ status === 'submitting' ? 'Submitting your answers' : 'Loading your results' }}</span>
+      </div>
+
+      <div v-else-if="error" class="results-error" role="alert">
+        <p>{{ error }}</p>
+        <p v-if="isSubmitError()" class="results-retry-note">
+          If the connection failed after the submission was stored, retrying may create a duplicate.
+        </p>
+        <button
+          class="results-action"
+          type="button"
+          @click="emit(isSubmitError() ? 'retry-submission' : 'retry-results')"
+        >
+          {{ isSubmitError() ? 'Retry submission' : 'Retry results' }}
+        </button>
+      </div>
+
+      <ol v-if="status === 'complete' && results" class="results-list">
+        <li v-for="row in resultRows" :key="row.field" class="results-row">
           <div class="results-answer-label">
             <span>{{ row.label }}</span>
             <span class="results-answer-unit">{{ row.unit }}</span>
           </div>
-          <strong class="results-answer-value">{{ answers[row.id] }}</strong>
+          <div class="results-values">
+            <div class="results-value">
+              <span class="results-value-label">Submitted</span>
+              <strong>{{ formatValue(results[row.field].submittedValue) }}</strong>
+            </div>
+            <div class="results-value">
+              <span class="results-value-label">Average</span>
+              <strong>{{ formatAverage(results[row.field].averageValue) }}</strong>
+            </div>
+            <div class="results-value">
+              <span class="results-value-label">Correct</span>
+              <strong>{{ formatValue(results[row.field].correctValue) }}</strong>
+            </div>
+          </div>
         </li>
       </ol>
+
+      <button
+        class="results-action results-new-quiz"
+        type="button"
+        :disabled="isLoading()"
+        @click="emit('start-new-quiz')"
+      >
+        Start a new quiz
+      </button>
     </section>
   </main>
 </template>
@@ -105,6 +166,57 @@ onBeforeUnmount(() => {
   letter-spacing: -0.045em;
 }
 
+.results-status,
+.results-error {
+  margin-top: 22px;
+  color: #747974;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.results-status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.results-loading-spinner {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  border: 2px solid #dfe1dc;
+  border-top-color: #1d211f;
+  border-radius: 50%;
+  animation: results-loading-spin 0.9s linear infinite;
+}
+
+.results-error p {
+  margin: 0;
+}
+
+.results-error .results-retry-note {
+  margin-top: 8px;
+}
+
+.results-action {
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 18px;
+  border: 1px solid #1d211f;
+  border-radius: 2px;
+  background: #1d211f;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 760;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.results-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
 .results-list {
   margin: 22px 0 0;
   padding: 0;
@@ -113,11 +225,11 @@ onBeforeUnmount(() => {
 }
 
 .results-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(0, 2.5fr);
   align-items: center;
-  justify-content: space-between;
   gap: 20px;
-  min-height: 44px;
+  min-height: 64px;
   border-bottom: 1px solid #dfe1dc;
 }
 
@@ -134,9 +246,37 @@ onBeforeUnmount(() => {
   font-weight: 500;
 }
 
-.results-answer-value {
-  font-size: 1.05rem;
+.results-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.results-value {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+}
+
+.results-value-label {
+  color: #747974;
+  font-size: 0.66rem;
+  font-weight: 600;
+}
+
+.results-value strong {
+  font-size: 0.96rem;
   font-variant-numeric: tabular-nums;
+}
+
+.results-new-quiz {
+  margin-top: 22px;
+}
+
+@keyframes results-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (max-width: 520px) {
@@ -146,6 +286,34 @@ onBeforeUnmount(() => {
 
   .results-list {
     margin-top: 18px;
+  }
+
+  .results-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 14px 0;
+  }
+
+  .results-value {
+    text-align: left;
+  }
+
+  .results-values {
+    gap: 8px;
+  }
+
+  .results-value-label {
+    font-size: 0.6rem;
+  }
+
+  .results-value strong {
+    font-size: 0.83rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-loading-spinner {
+    animation-duration: 1.8s;
   }
 }
 </style>

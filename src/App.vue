@@ -20,6 +20,8 @@ import {
   getNextQuestionId,
 } from './three/question-asset-registry.js'
 import { createQuestionFlow } from './question-flow.js'
+import { createQuizApi } from './quiz-api.js'
+import { createQuizSession } from './quiz-session.js'
 import FirstQuestion from './components/FirstQuestion.vue'
 import SecondQuestion from './components/SecondQuestion.vue'
 import ThirdQuestion from './components/ThirdQuestion.vue'
@@ -30,6 +32,17 @@ import ResultsPlaceholder from './components/ResultsPlaceholder.vue'
 const viewport = ref(null)
 const questionFlow = createQuestionFlow()
 const { activeQuestionId, answers, enterQuestion, submitAnswer } = questionFlow
+const quizSession = createQuizSession({ api: createQuizApi() })
+const {
+  error: quizError,
+  isSubmitting: isSubmittingQuiz,
+  results: quizResults,
+  status: quizStatus,
+  retryResults,
+  retrySubmission,
+  reset: resetQuizSession,
+  submitAnswers,
+} = quizSession
 const showResults = ref(false)
 const questionViews = {
   'question-1': { component: FirstQuestion, defaultAnswer: 50 },
@@ -52,10 +65,28 @@ const activeQuestion = computed(() => {
 })
 
 function submitQuestionAnswer(questionId, answer) {
+  if (showResults.value) return
+
   const nextQuestionId = submitAnswer(questionId, answer)
   if (questionId === FIFTH_QUESTION_ID && nextQuestionId === null) {
     showResults.value = true
+    submitAnswers({ ...answers })
   }
+}
+
+function retryQuizSubmission() {
+  retrySubmission({ ...answers })
+}
+
+function retryQuizResults() {
+  retryResults()
+}
+
+function startNewQuiz() {
+  resetQuizSession()
+  questionFlow.reset()
+  showResults.value = false
+  enterQuestion(FIRST_QUESTION_ID)
 }
 
 const introFading = ref(false)
@@ -380,7 +411,12 @@ onBeforeUnmount(() => {
     <ResultsPlaceholder
       v-if="showResults"
       key="results"
-      :answers="answers"
+      :status="quizStatus"
+      :results="quizResults"
+      :error="quizError"
+      @retry-submission="retryQuizSubmission"
+      @retry-results="retryQuizResults"
+      @start-new-quiz="startNewQuiz"
     />
     <component
       :is="activeQuestion.component"
@@ -389,6 +425,7 @@ onBeforeUnmount(() => {
       :question-id="activeQuestion.id"
       :initial-answer="answers[activeQuestion.id] ?? activeQuestion.defaultAnswer"
       :has-next-question="activeQuestion.hasNextQuestion"
+      :submission-pending="isSubmittingQuiz"
       v-bind="activeQuestion.props"
       @submit="submitQuestionAnswer"
     />
