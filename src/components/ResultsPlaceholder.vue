@@ -1,5 +1,10 @@
 <script setup>
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+  createCommunityAverageSync,
+  createCommunityAveragesConnection,
+  createCommunityRefreshHandler,
+} from '../community-averages.js'
 import { formatNumber } from '../number-format.js'
 
 const props = defineProps({
@@ -14,6 +19,14 @@ const props = defineProps({
   error: {
     type: String,
     default: '',
+  },
+  submissionId: {
+    type: String,
+    default: '',
+  },
+  refreshResults: {
+    type: Function,
+    required: true,
   },
 })
 const emit = defineEmits(['retry-submission', 'retry-results', 'start-new-quiz'])
@@ -33,11 +46,47 @@ function formatAverage(value) {
   return formatNumber(Math.round(value))
 }
 
+const communityAverages = ref(null)
+let resultsPageActive = false
+let communityConnection
+const communityAverageSync = createCommunityAverageSync({
+  onUpdate(averages) {
+    if (resultsPageActive) communityAverages.value = averages
+  },
+  onError(connectionError) {
+    if (resultsPageActive) {
+      console.warn('Unable to refresh live community averages:', connectionError)
+    }
+  },
+})
+const communityRefreshHandler = createCommunityRefreshHandler({
+  getSubmissionId: () => props.submissionId,
+  fetchResults: (submissionId) => props.refreshResults(submissionId),
+  sync: communityAverageSync,
+  isActive: () => resultsPageActive,
+})
+
+watch(() => props.submissionId, (submissionId) => {
+  if (submissionId) communityRefreshHandler.onSubmissionIdAvailable(submissionId)
+}, { flush: 'sync' })
+
 let previousBodyOverflowY
 let previousDocumentOverflowX
 let previousDocumentOverflowY
 
 onMounted(() => {
+  resultsPageActive = true
+  communityConnection = createCommunityAveragesConnection({
+    baseUrl: import.meta.env?.VITE_API_URL,
+    onMessage: communityAverageSync.applyMessage,
+    onOpen: communityRefreshHandler.onOpen,
+    onError(connectionError) {
+      if (resultsPageActive) {
+        console.warn('Unable to connect to live community averages:', connectionError)
+      }
+    },
+  })
+
   previousBodyOverflowY = document.body.style.overflowY
   previousDocumentOverflowX = document.documentElement.style.overflowX
   previousDocumentOverflowY = document.documentElement.style.overflowY
@@ -47,6 +96,11 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  resultsPageActive = false
+  communityAverageSync.dispose()
+  communityConnection?.dispose()
+  communityConnection = undefined
+
   if (previousBodyOverflowY !== undefined) {
     document.body.style.overflowY = previousBodyOverflowY
   }
@@ -98,7 +152,9 @@ onBeforeUnmount(() => {
             </div>
             <div class="results-value">
               <span class="results-value-label">Average</span>
-              <strong>{{ formatAverage(results[row.field].averageValue) }}</strong>
+              <strong>
+                {{ formatAverage(communityAverages?.[row.field] ?? results[row.field].averageValue) }}
+              </strong>
             </div>
             <div class="results-value">
               <span class="results-value-label">Correct</span>
