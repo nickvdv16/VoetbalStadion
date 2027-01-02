@@ -32,11 +32,13 @@ import ResultsPlaceholder from './components/ResultsPlaceholder.vue'
 const viewport = ref(null)
 const questionFlow = createQuestionFlow()
 const { activeQuestionId, answers, enterQuestion, submitAnswer } = questionFlow
-const quizSession = createQuizSession({ api: createQuizApi() })
+const quizApi = createQuizApi()
+const quizSession = createQuizSession({ api: quizApi })
 const {
   error: quizError,
   isSubmitting: isSubmittingQuiz,
   results: quizResults,
+  submissionId,
   status: quizStatus,
   retryResults,
   retrySubmission,
@@ -80,6 +82,10 @@ function retryQuizSubmission() {
 
 function retryQuizResults() {
   retryResults()
+}
+
+function refreshCommunityResults(currentSubmissionId) {
+  return quizApi.getResults(currentSubmissionId)
 }
 
 function startNewQuiz() {
@@ -414,6 +420,8 @@ onBeforeUnmount(() => {
       :status="quizStatus"
       :results="quizResults"
       :error="quizError"
+      :submission-id="submissionId"
+      :refresh-results="refreshCommunityResults"
       @retry-submission="retryQuizSubmission"
       @retry-results="retryQuizResults"
       @start-new-quiz="startNewQuiz"
